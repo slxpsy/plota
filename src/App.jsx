@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { Home } from './components/Home';
@@ -9,18 +9,30 @@ import { ProfilePage } from './components/ProfilePage';
 import { PopcornEasterEgg } from './components/PopcornEasterEgg';
 import { CustomSelect } from './components/CustomSelect';
 import { RandomMovieModal } from './components/RandomMovieModal';
-import { useMediaCatalog } from './hooks/useMediaCatalog';
+import { toMedia, useMediaCatalog } from './hooks/useMediaCatalog';
 import { SlidersHorizontal, AlertCircle, RotateCcw } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 
+const readAccountArray = (name, userKey) => {
+  try {
+    const value = JSON.parse(localStorage.getItem(`plota_${name}_${userKey}`) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+};
+
 export function CatalogContent() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [currentView, setCurrentView] = useState('home');
   const [previousView, setPreviousView] = useState('catalog');
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchPage, setSearchPage] = useState(1);
+  const [catalogPage, setCatalogPage] = useState(1);
   const [selectedMedia, setSelectedMedia] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState(false);
   const [isRouletteOpen, setIsRouletteOpen] = useState(false);
-
   // Стан анімації попкорну
   const [isPopcornEnabled, setIsPopcornEnabled] = useState(() => {
     try {
@@ -61,26 +73,9 @@ export function CatalogContent() {
   const userIdKey = user ? (user.id || user.email || user.name) : 'guest';
 
   // Персональні списки під конкретного користувача
-  const [favorites, setFavorites] = useState([]);
-  const [watchlist, setWatchlist] = useState([]);
-  const [customLists, setCustomLists] = useState([]);
-
-  useEffect(() => {
-    try {
-      const savedFavs = localStorage.getItem(`plota_favorites_${userIdKey}`);
-      const savedWatch = localStorage.getItem(`plota_watchlist_${userIdKey}`);
-      const savedLists = localStorage.getItem(`plota_custom_lists_${userIdKey}`);
-
-      setFavorites(savedFavs ? JSON.parse(savedFavs) : []);
-      setWatchlist(savedWatch ? JSON.parse(savedWatch) : []);
-      setCustomLists(savedLists ? JSON.parse(savedLists) : []);
-    } catch (e) {
-      console.error(e);
-      setFavorites([]);
-      setWatchlist([]);
-      setCustomLists([]);
-    }
-  }, [userIdKey]);
+  const [favorites, setFavorites] = useState(() => readAccountArray('favorites', userIdKey));
+  const [watchlist, setWatchlist] = useState(() => readAccountArray('watchlist', userIdKey));
+  const [customLists, setCustomLists] = useState(() => readAccountArray('custom_lists', userIdKey));
 
   // Глобальні рецензії
   const [allGlobalReviews, setAllGlobalReviews] = useState(() => {
@@ -104,12 +99,15 @@ export function CatalogContent() {
     }
   }, [allGlobalReviews]);
 
-  const { data, loading, error } = useMediaCatalog({
+  const { data, allMovies, genres, addMovie, loading, discoveryLoading, catalogTotal, catalogTotalPages, error, searchTotalPages } = useMediaCatalog({
     searchQuery,
+    searchPage,
+    catalogPage,
     selectedGenre,
     selectedYear,
     minRating,
     sortBy,
+    language,
   });
 
   const isFiltered =
@@ -125,15 +123,43 @@ export function CatalogContent() {
     setMinRating(0);
     setSortBy('default');
     setSearchQuery('');
+    setSearchPage(1);
+    setCatalogPage(1);
   };
 
   const handleOpenDetail = (media, fromView) => {
-    setSelectedMedia(media);
     setPreviousView(fromView || currentView);
     setCurrentView('detail');
+    setDetailError(false);
+    if (!String(media.id).startsWith('tmdb-')) {
+      setSelectedMedia(media);
+      setDetailLoading(false);
+      return;
+    }
+    setSelectedMedia(null);
+    setDetailLoading(true);
+    fetch(`/api/movies/tmdb/${media.tmdbId}`, { method: 'POST' })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Movie details returned ${response.status}`);
+        return response.json();
+      })
+      .then((movie) => {
+        const savedMovie = toMedia(movie);
+        setSelectedMedia(savedMovie);
+        addMovie(savedMovie);
+      })
+      .catch((fetchError) => {
+        console.error('Movie details failed:', fetchError);
+        setDetailError(true);
+      })
+      .finally(() => setDetailLoading(false));
   };
 
   const handleLoginSuccess = (userData) => {
+    const accountKey = userData.id || userData.email || userData.name;
+    setFavorites(readAccountArray('favorites', accountKey));
+    setWatchlist(readAccountArray('watchlist', accountKey));
+    setCustomLists(readAccountArray('custom_lists', accountKey));
     setUser(userData);
     try {
       localStorage.setItem('plota_user', JSON.stringify(userData));
@@ -248,8 +274,10 @@ export function CatalogContent() {
 
   // Експорт та імпорт даних JSON
   const handleExportUserData = () => {
+    const { password: _password, ...safeUser } = user || {};
+    void _password;
     const dataToExport = {
-      user,
+      user: safeUser,
       favorites,
       watchlist,
       customLists,
@@ -285,8 +313,30 @@ export function CatalogContent() {
           setCustomLists(parsed.customLists);
           localStorage.setItem(`plota_custom_lists_${userIdKey}`, JSON.stringify(parsed.customLists));
         }
+        if (Array.isArray(parsed.userReviews)) {
+          const importedReviews = parsed.userReviews
+            .filter((review) => review && review.mediaId && typeof review.text === 'string')
+            .map((review, index) => ({
+              id: review.id || `imported-${Date.now()}-${index}`,
+              mediaId: review.mediaId,
+              mediaTitle: review.mediaTitle || '',
+              mediaPoster: review.mediaPoster || null,
+              mediaDuration: review.mediaDuration || '',
+              mediaSnapshot: review.mediaSnapshot || null,
+              userId: user?.id || user?.name,
+              author: user?.name || 'Користувач',
+              rating: Math.min(10, Math.max(1, Number(review.rating) || 1)),
+              text: review.text,
+              isRewatch: Boolean(review.isRewatch),
+              date: review.date || new Date().toLocaleDateString(),
+            }));
+          setAllGlobalReviews((current) => {
+            const existingIds = new Set(current.map((review) => String(review.id)));
+            return [...importedReviews.filter((review) => !existingIds.has(String(review.id))), ...current];
+          });
+        }
         alert(t('Дані успішно імпортовано!'));
-      } catch (err) {
+      } catch {
         alert(t('Помилка читання файлу JSON'));
       }
     };
@@ -320,7 +370,7 @@ export function CatalogContent() {
         currentView={currentView}
         setCurrentView={setCurrentView}
         searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
+        setSearchQuery={(value) => { setSearchQuery(value); setSearchPage(1); }}
         user={user}
         onLogout={handleLogout}
         onOpenRoulette={() => setIsRouletteOpen(true)}
@@ -329,10 +379,20 @@ export function CatalogContent() {
       />
 
       <main className="w-full relative z-10">
-        {currentView === 'home' && (
+        {currentView === 'home' && discoveryLoading && (
+          <div className="max-w-6xl mx-auto px-4 py-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+          </div>
+        )}
+
+        {currentView === 'home' && error && !discoveryLoading && (
+          <div className="max-w-6xl mx-auto px-4 py-10 text-red-400 text-sm">{t(error)}</div>
+        )}
+
+        {currentView === 'home' && !discoveryLoading && !error && (
           <Home 
             onGoToCatalog={() => setCurrentView('catalog')}
-            trendingMedia={data}
+            trendingMedia={allMovies}
             onSelectMedia={(item) => handleOpenDetail(item, 'home')}
           />
         )}
@@ -348,7 +408,7 @@ export function CatalogContent() {
                     {t('Каталог та фільтри')}
                   </h1>
                   <span className="text-xs text-light-textSecondary dark:text-dark-textSecondary font-sans">
-                    ({t('Знайдено')}: <strong className="text-dark-accent font-bold">{data.length}</strong>)
+                    ({t(searchQuery.trim() ? 'На цій сторінці' : 'Знайдено')}: <strong className="text-dark-accent font-bold">{searchQuery.trim() ? data.length : catalogTotal}</strong>)
                   </span>
                 </div>
 
@@ -367,24 +427,17 @@ export function CatalogContent() {
                 <CustomSelect
                   label={t('Жанр')}
                   value={selectedGenre}
-                  onChange={setSelectedGenre}
+                  onChange={(value) => { setSelectedGenre(value); setCatalogPage(1); }}
                   options={[
                     { label: t('Усі жанри'), value: 'All' },
-                    { label: t('Фантастика'), value: 'Фантастика' },
-                    { label: t('Драма'), value: 'Драма' },
-                    { label: t('Трилер'), value: 'Трилер' },
-                    { label: t('Кримінал'), value: 'Кримінал' },
-                    { label: t('Екшн'), value: 'Екшн' },
-                    { label: t('Біографія'), value: 'Біографія' },
-                    { label: t('Мелодрама'), value: 'Мелодрама' },
-                    { label: t('Музика'), value: 'Музика' },
+                    ...genres.map((genre) => ({ label: t(genre), value: genre })),
                   ]}
                 />
 
                 <CustomSelect
                   label={t('Рік випуску')}
                   value={selectedYear}
-                  onChange={setSelectedYear}
+                  onChange={(value) => { setSelectedYear(value); setCatalogPage(1); }}
                   options={[
                     { label: t('Усі роки'), value: 'All' },
                     { label: t('2020-ті (2020+)'), value: '2020s' },
@@ -395,9 +448,9 @@ export function CatalogContent() {
                 />
 
                 <CustomSelect
-                  label={t('Мін. Рейтинг IMDb')}
+                  label={t('Мін. рейтинг TMDB')}
                   value={minRating}
-                  onChange={(val) => setMinRating(Number(val))}
+                  onChange={(val) => { setMinRating(Number(val)); setCatalogPage(1); }}
                   options={[
                     { label: t('Будь-який'), value: 0 },
                     { label: '8.0+', value: 8.0 },
@@ -408,7 +461,7 @@ export function CatalogContent() {
                 <CustomSelect
                   label={t('Сортувати за')}
                   value={sortBy}
-                  onChange={setSortBy}
+                  onChange={(value) => { setSortBy(value); setCatalogPage(1); }}
                   options={[
                     { label: t('За замовчуванням'), value: 'default' },
                     { label: t('Рейтингом (спочатку вищий)'), value: 'rating_desc' },
@@ -454,13 +507,44 @@ export function CatalogContent() {
               </div>
             )}
 
+            {searchQuery.trim().length >= 2 && !loading && !error && searchTotalPages > 1 && (
+              <div className="flex items-center justify-center gap-4 text-xs font-semibold">
+                <button type="button" disabled={searchPage === 1} onClick={() => setSearchPage((page) => page - 1)} className="rounded-md border border-light-border dark:border-dark-border px-3 py-2 disabled:opacity-40">{t('Попередня сторінка')}</button>
+                <span>{searchPage} / {searchTotalPages}</span>
+                <button type="button" disabled={searchPage >= searchTotalPages} onClick={() => setSearchPage((page) => page + 1)} className="rounded-md border border-light-border dark:border-dark-border px-3 py-2 disabled:opacity-40">{t('Наступна сторінка')}</button>
+              </div>
+            )}
+
+            {searchQuery.trim().length < 2 && !loading && !error && catalogTotalPages > 1 && (
+              <div className="flex items-center justify-center gap-4 text-xs font-semibold">
+                <button type="button" disabled={catalogPage === 1} onClick={() => { setCatalogPage((page) => page - 1); window.scrollTo(0, 0); }} className="rounded-md border border-light-border dark:border-dark-border px-3 py-2 disabled:opacity-40">{t('Попередня сторінка')}</button>
+                <span>{catalogPage} / {catalogTotalPages}</span>
+                <button type="button" disabled={catalogPage >= catalogTotalPages} onClick={() => { setCatalogPage((page) => page + 1); window.scrollTo(0, 0); }} className="rounded-md border border-light-border dark:border-dark-border px-3 py-2 disabled:opacity-40">{t('Наступна сторінка')}</button>
+              </div>
+            )}
+
           </div>
+        )}
+
+        {currentView === 'detail' && detailLoading && (
+          <div className="max-w-5xl mx-auto px-4 py-10 grid grid-cols-2 sm:grid-cols-3 gap-4">
+            {Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)}
+          </div>
+        )}
+
+        {currentView === 'detail' && detailError && !detailLoading && (
+          <div className="max-w-5xl mx-auto px-4 py-10 text-red-400 text-sm">{t('Не вдалося завантажити каталог медіа.')}</div>
         )}
 
         {/* Сторінка фільму */}
         {currentView === 'detail' && selectedMedia && (
           <MediaDetailPage 
             media={selectedMedia} 
+            allMedia={allMovies}
+            onSelectRelated={(relatedMovie) => {
+              handleOpenDetail(relatedMovie, previousView || 'catalog');
+              window.scrollTo(0, 0);
+            }}
             onBack={() => setCurrentView(previousView || 'catalog')}
             backLabel={
               previousView === 'profile'
@@ -499,7 +583,7 @@ export function CatalogContent() {
             onSelectMedia={(item) => handleOpenDetail(item, 'profile')}
             onGoToCatalog={() => setCurrentView('catalog')}
             onDeleteReviewGlobal={handleDeleteReviewGlobal}
-            allMedia={data}
+            allMedia={allMovies}
             customLists={customLists}
             onCreateList={handleCreateList}
             onDeleteList={handleDeleteList}
@@ -510,10 +594,23 @@ export function CatalogContent() {
         )}
       </main>
 
+      <footer className="relative z-10 mx-auto max-w-6xl px-4 py-6 text-[11px] text-light-textSecondary dark:text-dark-textSecondary">
+        <div className="flex flex-wrap items-center gap-3 border-t border-light-border dark:border-dark-border pt-5">
+          <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" aria-label="TMDB">
+            <img
+              src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg"
+              alt="TMDB"
+              className="h-4 w-auto"
+            />
+          </a>
+          <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+        </div>
+      </footer>
+
       <RandomMovieModal
         isOpen={isRouletteOpen}
         onClose={() => setIsRouletteOpen(false)}
-        mediaList={data}
+        mediaList={allMovies}
         onSelectMedia={(m) => handleOpenDetail(m, currentView)}
       />
     </div>

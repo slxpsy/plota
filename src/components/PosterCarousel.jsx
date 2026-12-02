@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Play, Bookmark, Check, Star, X, Film } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, Bookmark, Check, Star, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 const FEATURED_SLIDES = [
@@ -74,25 +74,8 @@ export const PosterCarousel = ({
             item.title?.toLowerCase() === featured.title.toLowerCase()
         );
 
-        // Catalog data wins, so real poster/backdrop URLs can replace the demo assets.
-        return media
-          ? {
-              ...featured,
-              ...media,
-              tag: featured.tag,
-              trailerUrl: featured.trailerUrl,
-              // Keep the curated Ukrainian display title even when catalog titles are in English.
-              title: featured.title,
-              originalTitle: media.originalTitle || featured.originalTitle,
-              poster: media.poster || featured.poster,
-              backdrop: media.backdrop || featured.backdrop,
-              synopsis: media.synopsis || featured.synopsis,
-              duration: media.duration || featured.duration,
-              year: media.year || featured.year,
-              rating: media.rating ?? featured.rating,
-            }
-          : featured;
-      }),
+        return media ? { ...media, tag: featured.tag } : null;
+      }).filter(Boolean),
     [allMedia]
   );
 
@@ -114,20 +97,40 @@ export const PosterCarousel = ({
     goToSlide(currentIndex === slides.length - 1 ? 0 : currentIndex + 1);
   };
 
+  const handlePosterPointerMove = (event) => {
+    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+    const y = ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
+    const poster = event.currentTarget.style;
+
+    poster.setProperty('--poster-back-x', `${2 + x * 14}px`);
+    poster.setProperty('--poster-back-y', `${2 + y * 12}px`);
+    poster.setProperty('--poster-front-x', `${-x * 4}px`);
+    poster.setProperty('--poster-front-y', `${-y * 4}px`);
+    poster.setProperty('--poster-rotation', `${x * 2.2}deg`);
+  };
+
+  const resetPosterPosition = (event) => {
+    for (const property of ['--poster-back-x', '--poster-back-y', '--poster-front-x', '--poster-front-y', '--poster-rotation']) {
+      event.currentTarget.style.removeProperty(property);
+    }
+  };
+
   if (!currentSlide) return null;
 
   return (
-    <section className="relative isolate w-full overflow-hidden bg-[#080b11] text-white">
-      {/* Keep the hero dark in both site themes, so white copy stays readable over every image. */}
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_38%,rgba(234,179,8,0.12),transparent_38%),linear-gradient(110deg,#080b11_4%,#101722_55%,#17150e_100%)]" />
+    <section className="relative isolate w-full overflow-hidden bg-[#f6f2e9] text-[#1c1a17] dark:bg-[#080b11] dark:text-white">
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_76%_40%,rgba(255,184,0,0.28),transparent_45%),linear-gradient(110deg,#f6f2e9_4%,#efe5d2_55%,#eacb78_100%)] dark:bg-[radial-gradient(ellipse_at_78%_38%,rgba(234,179,8,0.12),transparent_38%),linear-gradient(110deg,#080b11_4%,#101722_55%,#17150e_100%)]" />
       <div
         key={currentSlide.id}
-        className={`absolute inset-0 -z-10 bg-cover bg-center opacity-35 ${transitioningIndex === currentIndex ? 'carousel-backdrop-enter' : ''}`}
+        className={`absolute inset-0 -z-10 bg-cover bg-center opacity-80 dark:opacity-45 ${transitioningIndex === currentIndex ? 'carousel-backdrop-enter' : ''}`}
         style={{ backgroundImage: currentSlide.backdrop ? `url("${currentSlide.backdrop}")` : undefined }}
         aria-hidden="true"
       />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#080b11]/95 via-[#080b11]/75 to-[#080b11]/35" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#080b11] via-transparent to-[#080b11]/20" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#f6f2e9]/85 via-[#f3ebd9]/50 to-[#efdb9f]/15 dark:from-[#080b11]/90 dark:via-[#080b11]/65 dark:to-[#080b11]/25" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#f6f2e9]/60 via-transparent to-[#f6f2e9]/10 dark:from-[#080b11]/90 dark:to-[#080b11]/15" />
 
       <div className="mx-auto flex min-h-[540px] max-w-6xl flex-col justify-center px-4 pb-24 pt-14 sm:px-6 md:min-h-[570px] md:pb-28 md:pt-16">
         <div
@@ -135,12 +138,12 @@ export const PosterCarousel = ({
           className={`grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_230px] lg:gap-16 ${transitioningIndex === currentIndex ? 'carousel-slide-enter' : ''}`}
         >
           <div className="max-w-3xl space-y-4">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-xs text-zinc-300 sm:text-sm">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-xs text-stone-700 dark:text-zinc-300 sm:text-sm">
               <span className="rounded bg-yellow-400 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-zinc-950">
                 {t(currentSlide.tag)}
               </span>
-              <span className="inline-flex items-center gap-1 font-semibold text-yellow-400">
-                <Star className="h-3.5 w-3.5 fill-current" /> IMDb {Number(currentSlide.rating).toFixed(1)}
+              <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-yellow-400">
+                <Star className="h-3.5 w-3.5 fill-current" /> {currentSlide.ratingSource} {Number(currentSlide.rating).toFixed(1)}
               </span>
               <span aria-hidden="true">•</span>
               <span>{currentSlide.year}</span>
@@ -149,18 +152,15 @@ export const PosterCarousel = ({
             </div>
 
             <div>
-              <p className="mb-1 text-xs font-medium tracking-wide text-zinc-300 sm:text-sm">
+              <p className="mb-1 text-xs font-medium tracking-wide text-stone-700 dark:text-zinc-300 sm:text-sm">
                 {currentSlide.genres?.slice(0, 2).map((genre) => t(genre)).join(' · ') || t(currentSlide.tag)}
               </p>
-              <h1
-                onClick={() => onSelectMedia?.(currentSlide)}
-                className="cursor-pointer text-4xl font-extrabold leading-[1.08] tracking-tight text-white transition-colors hover:text-yellow-300 sm:text-5xl lg:text-6xl"
-              >
+              <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight text-[#1c1a17] dark:text-white sm:text-5xl lg:text-6xl">
                 {movieTitle(currentSlide)}
               </h1>
             </div>
 
-            <p className="max-w-2xl text-sm leading-relaxed text-zinc-200 sm:text-base sm:leading-7 line-clamp-3">
+            <p className="max-w-2xl text-sm leading-relaxed text-stone-800 dark:text-zinc-200 sm:text-base sm:leading-7 line-clamp-3">
               {movieSynopsis(currentSlide)}
             </p>
 
@@ -179,13 +179,13 @@ export const PosterCarousel = ({
                   type="button"
                   onClick={() => onToggleWatchlist(currentSlide)}
                   aria-pressed={isInWatchlist}
-                  className={`inline-flex min-h-12 items-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 ${
+                  className={`inline-flex min-h-12 items-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold text-stone-900 backdrop-blur-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 dark:text-white ${
                     isInWatchlist
-                      ? 'border-yellow-400 bg-white/15'
-                      : 'border-white/25 bg-zinc-900/65 hover:border-white/60 hover:bg-zinc-900/85'
+                      ? 'border-amber-500 bg-amber-100/80 dark:border-yellow-400 dark:bg-white/15'
+                      : 'border-stone-400/50 bg-white/65 hover:border-amber-500 hover:bg-white/90 dark:border-white/25 dark:bg-zinc-900/65 dark:hover:border-white/60 dark:hover:bg-zinc-900/85'
                   }`}
                 >
-                  {isInWatchlist ? <Check className="h-4 w-4 text-yellow-400" /> : <Bookmark className="h-4 w-4" />}
+                  {isInWatchlist ? <Check className="h-4 w-4 text-amber-700 dark:text-yellow-400" /> : <Bookmark className="h-4 w-4" />}
                   <span>{isInWatchlist ? t('У списку') : t('У список')}</span>
                 </button>
               )}
@@ -193,7 +193,7 @@ export const PosterCarousel = ({
                 <button
                   type="button"
                   onClick={() => onSelectMedia(currentSlide)}
-                  className="inline-flex min-h-12 items-center rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:border-yellow-300/70 hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300"
+                  className="inline-flex min-h-12 items-center rounded-xl border border-stone-400/50 bg-white/65 px-5 py-3 text-sm font-semibold text-stone-900 backdrop-blur-sm transition-colors hover:border-amber-500 hover:bg-white/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:border-yellow-300/70 dark:hover:bg-white/15"
                 >
                   {t('Детальніше')}
                 </button>
@@ -202,40 +202,36 @@ export const PosterCarousel = ({
           </div>
 
           <div className="hidden justify-self-center md:block">
-            <article className="relative flex h-[330px] w-[220px] flex-col overflow-hidden rounded-2xl border border-yellow-400/30 bg-zinc-900/80 shadow-[0_24px_80px_rgba(0,0,0,0.55)] ring-1 ring-white/10 lg:h-[360px] lg:w-[240px]">
-              <div className="absolute inset-0 bg-gradient-to-br from-yellow-400/10 via-transparent to-black/50" />
-              {currentSlide.poster && (
-                <img
-                  key={currentSlide.poster}
-                  src={currentSlide.poster}
-                  alt={`${t('Постер фільму')} «${movieTitle(currentSlide)}»`}
-                  className="absolute inset-0 h-full w-full object-cover opacity-85"
-                  onError={(event) => { event.currentTarget.style.display = 'none'; }}
-                />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-black/20" />
-              <div className="relative flex h-full flex-col justify-between p-4">
-                <div className="flex items-center justify-between text-xs text-zinc-200">
-                  <Film className="h-4 w-4 text-yellow-400" />
-                  <span>{currentSlide.year}</span>
-                </div>
-                <div className="space-y-2 text-center">
-                  <h2 className="text-xl font-bold leading-tight text-white">{movieTitle(currentSlide)}</h2>
-                  <p className="text-sm text-zinc-300">
-                    {currentSlide.genres?.slice(0, 2).map((genre) => t(genre)).join(' · ') || t(currentSlide.tag)}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between border-t border-white/20 pt-3 text-xs">
-                  <span className="font-semibold text-yellow-400">IMDb {Number(currentSlide.rating).toFixed(1)}</span>
-                  <span className="text-zinc-300">{movieDuration(currentSlide.duration)}</span>
-                </div>
-              </div>
-            </article>
+            <div
+              className="group relative h-[330px] w-[220px] lg:h-[360px] lg:w-[240px]"
+              onPointerMove={handlePosterPointerMove}
+              onPointerLeave={resetPosterPosition}
+            >
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 rounded-md bg-yellow-400/90 opacity-0 transition-[opacity,transform] duration-200 ease-out group-hover:opacity-100 motion-reduce:transition-none"
+                style={{ transform: 'translate3d(var(--poster-back-x, 2px), var(--poster-back-y, 2px), 0) rotate(var(--poster-rotation, 0deg))' }}
+              />
+              <article
+                className="relative h-full w-full overflow-hidden rounded-md border border-black/10 bg-zinc-900 shadow-2xl shadow-black/20 transition-transform duration-200 ease-out dark:border-white/10 dark:shadow-black/40 motion-reduce:transition-none"
+                style={{ transform: 'translate3d(var(--poster-front-x, 0px), var(--poster-front-y, 0px), 0)' }}
+              >
+                {currentSlide.poster && (
+                  <img
+                    key={currentSlide.poster}
+                    src={currentSlide.poster}
+                    alt={`${t('Постер фільму')} «${movieTitle(currentSlide)}»`}
+                    className="h-full w-full object-cover"
+                    onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                  />
+                )}
+              </article>
+            </div>
           </div>
         </div>
 
         <div className="absolute inset-x-0 bottom-0">
-          <div className="mx-auto flex max-w-6xl items-center justify-between border-t border-white/15 px-4 py-4 sm:px-6 sm:py-5">
+          <div className="mx-auto flex max-w-6xl items-center justify-between border-t border-stone-500/25 px-4 py-4 dark:border-white/15 sm:px-6 sm:py-5">
             <div className="flex items-center gap-2" aria-label={`${t('Слайд')} ${currentIndex + 1} ${t('із')} ${slides.length}`}>
               {slides.map((slide, index) => (
                 <button
@@ -244,19 +240,16 @@ export const PosterCarousel = ({
                   onClick={() => goToSlide(index)}
                   aria-label={`${t('Показати слайд')} ${index + 1}`}
                   aria-current={index === currentIndex ? 'true' : undefined}
-                  className={`h-2 rounded-full transition-all ${index === currentIndex ? 'w-9 bg-yellow-400' : 'w-2 bg-white/30 hover:bg-white/60'}`}
+                  className={`h-2 rounded-full transition-all ${index === currentIndex ? 'w-9 bg-yellow-400' : 'w-2 bg-stone-600/35 hover:bg-stone-600/60 dark:bg-white/30 dark:hover:bg-white/60'}`}
                 />
               ))}
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="mr-1 font-mono text-xs text-zinc-300 sm:text-sm">
-                {String(currentIndex + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-              </span>
               <button
                 type="button"
                 onClick={prevSlide}
                 aria-label={t('Попередній фільм')}
-                className="rounded-xl border border-white/20 bg-black/35 p-2.5 text-white transition-colors hover:border-yellow-400 hover:text-yellow-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300"
+                className="rounded-xl border border-stone-400/50 bg-white/70 p-2.5 text-stone-900 transition-colors hover:border-amber-500 hover:text-amber-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 dark:border-white/20 dark:bg-black/35 dark:text-white dark:hover:border-yellow-400 dark:hover:text-yellow-300"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -264,7 +257,7 @@ export const PosterCarousel = ({
                 type="button"
                 onClick={nextSlide}
                 aria-label={t('Наступний фільм')}
-                className="rounded-xl border border-white/20 bg-black/35 p-2.5 text-white transition-colors hover:border-yellow-400 hover:text-yellow-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300"
+                className="rounded-xl border border-stone-400/50 bg-white/70 p-2.5 text-stone-900 transition-colors hover:border-amber-500 hover:text-amber-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 dark:border-white/20 dark:bg-black/35 dark:text-white dark:hover:border-yellow-400 dark:hover:text-yellow-300"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>

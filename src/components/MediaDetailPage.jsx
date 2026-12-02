@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { 
   ArrowLeft, 
   Star, 
@@ -13,12 +13,16 @@ import {
   RotateCw,
   ListPlus,
   Users,
-  Film
+  Film,
+  ChevronDown
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { MediaCard } from './MediaCard';
 
 export const MediaDetailPage = ({
   media,
+  allMedia = [],
+  onSelectRelated,
   onBack,
   backLabel = 'Назад до каталогу',
   isFavorite,
@@ -39,11 +43,38 @@ export const MediaDetailPage = ({
   const [isRewatch, setIsRewatch] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showListMenu, setShowListMenu] = useState(false);
+  const [expandedCastFor, setExpandedCastFor] = useState(null);
 
   // Ліміт відображення відгуків
   const [visibleCount, setVisibleCount] = useState(10);
 
+  const relatedMovies = useMemo(() => {
+    if (!media) return [];
+
+    const genres = new Set(media.genres || []);
+    const moods = new Set(media.moodCodes || []);
+    const actors = new Set((media.cast || []).filter((actor) => actor.id != null).map((actor) => String(actor.id)));
+
+    return allMedia
+      .filter((candidate) => candidate.poster && String(candidate.id) !== String(media.id))
+      .map((candidate) => {
+        const sharedGenres = (candidate.genres || []).filter((genre) => genres.has(genre)).length;
+        const sharedMoods = (candidate.moodCodes || []).filter((mood) => moods.has(mood)).length;
+        const sharedActors = (candidate.cast || []).filter((actor) => actor.id != null && actors.has(String(actor.id))).length;
+        const yearDistance = Math.abs(Number(candidate.year) - Number(media.year));
+        const score = sharedGenres * 4 + sharedMoods * 6 + sharedActors * 2
+          + (Number.isFinite(yearDistance) ? Math.max(0, 2 - yearDistance / 8) : 0);
+        return { movie: candidate, score, hasSharedFeature: sharedGenres + sharedMoods + sharedActors > 0 };
+      })
+      .sort((first, second) => Number(second.hasSharedFeature) - Number(first.hasSharedFeature)
+        || second.score - first.score || second.movie.rating - first.movie.rating)
+      .slice(0, 4)
+      .map((item) => item.movie);
+  }, [allMedia, media]);
+
   if (!media) return null;
+
+  const showAllCast = expandedCastFor === String(media.id);
 
   const movieReviews = (allGlobalReviews || []).filter(
     (r) => String(r.mediaId) === String(media.id)
@@ -58,6 +89,8 @@ export const MediaDetailPage = ({
       mediaId: media.id,
       mediaTitle: media.title,
       mediaPoster: media.poster,
+      mediaDuration: media.duration,
+      mediaSnapshot: media,
       userId: currentUser.id || currentUser.name,
       author: currentUser.name || 'Користувач',
       rating: Number(rating),
@@ -80,7 +113,7 @@ export const MediaDetailPage = ({
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-8 font-sans animate-fadeIn">
+    <main className="mx-auto max-w-6xl space-y-8 px-4 py-6 font-sans animate-fadeIn sm:px-6">
       
       {/* Кнопка Назад */}
       <button
@@ -92,25 +125,25 @@ export const MediaDetailPage = ({
         <span>{backLabel}</span>
       </button>
 
-      {/* Головна картка фільму */}
-      <div className="bg-light-surface dark:bg-dark-surface rounded-md border border-light-border dark:border-dark-border p-5 sm:p-6 shadow-xs grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* Фільм і рецензії утворюють одну сторінку без окремих великих карток. */}
+      <section className="grid grid-cols-1 gap-6 border-b border-light-border pb-8 dark:border-dark-border md:grid-cols-[260px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
         
         {/* Постер */}
-        <div className="relative aspect-[2/3] md:max-w-[280px] md:justify-self-center rounded-xs overflow-hidden bg-stone-900 border border-light-border dark:border-dark-border">
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-stone-800 to-stone-950 p-4 text-center text-stone-300" aria-hidden="true">
+        <div className="relative aspect-[2/3] w-full max-w-[280px] justify-self-center overflow-hidden rounded-xs border border-light-border bg-stone-900 dark:border-dark-border md:justify-self-start">
+          <div className="absolute inset-0 z-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-stone-800 to-stone-950 p-4 text-center text-stone-300" aria-hidden="true">
             <Film className="h-8 w-8 text-dark-accent/80" />
             <span className="font-heading text-sm font-bold">{movieTitle(media)}</span>
           </div>
           <img
             src={media.poster}
             alt={movieTitle(media)}
-            className="w-full h-full object-cover"
+            className="relative z-10 w-full h-full object-cover"
             onError={(event) => { event.currentTarget.style.display = 'none'; }}
           />
         </div>
 
         {/* Інформація */}
-        <div className="md:col-span-2 space-y-4 flex flex-col justify-center">
+        <div className="flex min-w-0 flex-col justify-center space-y-4">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-border dark:border-dark-border pb-3">
               <div>
@@ -200,7 +233,7 @@ export const MediaDetailPage = ({
             <div className="flex flex-wrap items-center gap-4 text-xs font-sans">
               <div className="flex items-center gap-1.5 text-dark-accent font-bold">
                 <Star className="w-4 h-4 fill-dark-accent" />
-                <span>IMDb {Number(media.rating).toFixed(1)}</span>
+                <span>{media.ratingSource || 'TMDB'} {Number(media.rating).toFixed(1)}</span>
               </div>
               <span className="text-light-textSecondary dark:text-dark-textSecondary">•</span>
               <div className="flex items-center gap-1 text-light-textSecondary dark:text-dark-textSecondary">
@@ -238,52 +271,93 @@ export const MediaDetailPage = ({
                   <span>{t('У головних ролях:')}</span>
                 </div>
 
-                <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
-                  {media.cast.map((actor, idx) => (
+                <div id="movie-cast-list" className="grid max-w-xl grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+                  {(showAllCast ? media.cast : media.cast.slice(0, 4)).map((actor, idx) => (
                     <div
                       key={actor.id || idx}
-                      className="flex items-center gap-2 p-1.5 rounded-xs bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border shrink-0"
+                      className="flex min-w-0 items-center gap-2 rounded-xs border border-light-border bg-light-surface px-2 py-1.5 dark:border-dark-border dark:bg-dark-surface"
                     >
                       {actor.photo ? (
                         <img
                           src={actor.photo}
                           alt={t(actor.name)}
-                          className="w-7 h-7 rounded-full object-cover border border-light-border dark:border-dark-border"
+                          className="h-7 w-7 shrink-0 rounded-full border border-light-border object-cover dark:border-dark-border"
                         />
                       ) : (
-                        <div className="w-7 h-7 rounded-full bg-dark-accent/20 text-dark-accent font-bold text-[10px] flex items-center justify-center">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-dark-accent/20 text-[10px] font-bold text-dark-accent">
                           {actor.name.charAt(0)}
                         </div>
                       )}
-                      <div className="text-[11px] font-sans leading-tight">
+                      <div className="min-w-0 break-words font-sans text-[11px] leading-tight">
                         <p className="font-bold text-light-textPrimary dark:text-dark-textPrimary">
                           {t(actor.name)}
                         </p>
                         {actor.character && (
-                          <p className="text-[10px] text-light-textSecondary dark:text-dark-textSecondary">
-                          {t(actor.character)}
+                          <p className="mt-0.5 text-[10px] text-light-textSecondary dark:text-dark-textSecondary">
+                            {t(actor.character)}
                           </p>
                         )}
                       </div>
                     </div>
                   ))}
                 </div>
+                {media.cast.length > 4 && (
+                  <button
+                    type="button"
+                    onClick={() => setExpandedCastFor(showAllCast ? null : String(media.id))}
+                    aria-expanded={showAllCast}
+                    aria-controls="movie-cast-list"
+                    className="inline-flex items-center gap-1.5 rounded-xs px-1 py-1.5 text-xs font-semibold text-light-textSecondary transition-colors hover:text-dark-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-accent dark:text-dark-textSecondary dark:hover:text-dark-accent"
+                  >
+                    <span>
+                      {showAllCast
+                        ? (language === 'en' ? 'Show fewer actors' : 'Згорнути список')
+                        : (language === 'en' ? `Show all cast (${media.cast.length})` : `Показати всіх акторів (${media.cast.length})`)}
+                    </span>
+                    <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllCast ? 'rotate-180' : ''}`} />
+                  </button>
+                )}
               </div>
             )}
 
           </div>
         </div>
-      </div>
+      </section>
+
+      {relatedMovies.length > 0 && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="font-heading text-xl font-bold uppercase tracking-wide text-light-textPrimary dark:text-dark-textPrimary">
+              {t('Схожі фільми')}
+            </h2>
+            <p className="mt-1 text-xs text-light-textSecondary dark:text-dark-textSecondary">
+              {t('За жанрами, настроями, акторами та роком випуску')}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {relatedMovies.map((relatedMovie) => (
+              <MediaCard key={relatedMovie.id} media={relatedMovie} onClick={onSelectRelated} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Секція рецензій */}
-      <div className="bg-light-surface dark:bg-dark-surface rounded-md border border-light-border dark:border-dark-border p-5 sm:p-6 space-y-6 shadow-xs">
+      <section className={`space-y-4 ${relatedMovies.length > 0 ? 'border-t border-light-border pt-6 dark:border-dark-border' : ''}`}>
         
-        <div className="flex items-center justify-between border-b border-light-border dark:border-dark-border pb-3">
-          <div className="flex items-center gap-2">
-            <MessageSquare className="w-4 h-4 text-dark-accent" />
-            <h2 className="text-base font-heading font-bold uppercase tracking-wider text-light-textPrimary dark:text-dark-textPrimary">
-              {t('Рецензії та обговорення')}
-            </h2>
+        <div className="flex items-start justify-between gap-4 border-b border-light-border pb-3 dark:border-dark-border">
+          <div>
+            <div className="flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-dark-accent" />
+              <h2 className="text-base font-heading font-bold uppercase tracking-wider text-light-textPrimary dark:text-dark-textPrimary">
+                {t('Рецензії та обговорення')}
+              </h2>
+            </div>
+            {movieReviews.length === 0 && currentUser && (
+              <p className="mt-1 text-xs text-light-textSecondary dark:text-dark-textSecondary">
+                {t('Поки немає жодної рецензії. Будьте першим, хто залишить відгук!')}
+              </p>
+            )}
           </div>
           <span className="text-xs font-sans text-light-textSecondary dark:text-dark-textSecondary">
             {t('Усього:')} <strong className="text-dark-accent font-bold">{movieReviews.length}</strong>
@@ -317,7 +391,8 @@ export const MediaDetailPage = ({
                         onClick={() => setRating(starNum)}
                         onMouseEnter={() => setHoverRating(starNum)}
                         className="p-0.5 focus:outline-none transition-transform hover:scale-125 cursor-pointer"
-                        title={`${starNum} з 10`}
+                        title={language === 'en' ? `${starNum} out of 10` : `${starNum} з 10`}
+                        aria-label={language === 'en' ? `${starNum} out of 10` : `${starNum} з 10`}
                       >
                         <Star
                           className={`w-4 h-4 sm:w-5 sm:h-5 transition-colors ${
@@ -400,15 +475,8 @@ export const MediaDetailPage = ({
         )}
 
         {/* Список опублікованих відгуків з пагінацією */}
-        <div className="space-y-3">
-          {movieReviews.length === 0 ? (
-            currentUser && (
-              <p className="text-xs text-light-textSecondary dark:text-dark-textSecondary italic py-4 text-center">
-                {t('Поки немає жодної рецензії. Будьте першим, хто залишить відгук!')}
-              </p>
-            )
-          ) : (
-            <>
+        {movieReviews.length > 0 && (
+          <div className="space-y-3">
               {movieReviews.slice(0, visibleCount).map((review) => {
                 const isMyReview = Boolean(
                   currentUser && (
@@ -479,12 +547,11 @@ export const MediaDetailPage = ({
                   </button>
                 </div>
               )}
-            </>
-          )}
-        </div>
+          </div>
+        )}
 
-      </div>
+      </section>
 
-    </div>
+    </main>
   );
 };

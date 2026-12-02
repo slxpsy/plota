@@ -2,15 +2,54 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --type-heading: 'Unbounded', sans-serif;
+  --type-body: 'Manrope', sans-serif;
+  --type-heading-spacing: -0.04em;
+}
+
+.media-card-title,
+.media-card-fallback-title {
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+  text-transform: none;
+}
+
+.media-card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[lang='uk'] h1,
+:root[lang='uk'] h2,
+:root[lang='uk'] h3,
+:root[lang='uk'] h4,
+:root[lang='uk'] h5,
+:root[lang='uk'] h6 {
+  text-transform: uppercase;
+}
+
+:root[lang='uk'] .media-card-title {
+  text-transform: none;
+}
+
 @layer base {
   body {
     @apply font-sans bg-light-bg dark:bg-dark-bg text-light-textPrimary dark:text-dark-textPrimary antialiased transition-colors duration-200;
     overflow-y: scroll;
+    font-family: var(--type-body) !important;
+  }
+
+  .font-sans, .font-mono {
+    font-family: var(--type-body) !important;
   }
 
   h1, h2, h3, h4, h5, h6, .font-heading {
-    font-family: 'Oswald', sans-serif !important;
-    letter-spacing: 0.03em;
+    font-family: var(--type-heading) !important;
+    letter-spacing: var(--type-heading-spacing);
   }
 
 }
@@ -36,10 +75,10 @@
 
 @keyframes carousel-backdrop-enter {
   from {
-    opacity: 0.22;
+    opacity: var(--carousel-backdrop-from, 0.55);
   }
   to {
-    opacity: 0.35;
+    opacity: var(--carousel-backdrop-to, 0.8);
   }
 }
 
@@ -49,6 +88,11 @@
 
 .carousel-backdrop-enter {
   animation: carousel-backdrop-enter 220ms ease-out both;
+}
+
+.dark .carousel-backdrop-enter {
+  --carousel-backdrop-from: 0.32;
+  --carousel-backdrop-to: 0.45;
 }
 
 @media (prefers-reduced-motion: reduce) {

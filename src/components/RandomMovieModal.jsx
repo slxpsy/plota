@@ -1,16 +1,16 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Dice5, X, ArrowRight, RefreshCw, Star, Clock, Sparkles, SlidersHorizontal, Film } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 const ROULETTE_VIBES = [
   { id: 'all', label: 'Усі вайби', kw: '' },
-  { id: 'rainy', label: 'Rainy Night / Lo-Fi', kw: 'дощ' },
-  { id: 'noir', label: 'Morally Grey / Нуар', kw: 'нуар' },
-  { id: 'drama', label: 'Slow Burn', kw: 'драма' },
-  { id: 'psych', label: 'Mind Games', kw: 'психологічний' },
-  { id: 'thriller', label: 'Mindfuck / Plot Twist', kw: 'трилер' },
-  { id: 'cozy', label: 'Cozy & Nostalgic', kw: 'меланхолія' },
-  { id: 'family', label: 'Found Family / Пригоди', kw: 'пригоди' },
+  { id: 'rainy', label: 'Rainy Night / Lo-Fi', kw: 'дощ', moodCode: 'rainy-lofi' },
+  { id: 'noir', label: 'Morally Grey / Нуар', kw: 'нуар', moodCode: 'morally-grey' },
+  { id: 'drama', label: 'Slow Burn', kw: 'драма', moodCode: 'slow-burn' },
+  { id: 'psych', label: 'Mind Games', kw: 'психологічний', moodCode: 'mind-games' },
+  { id: 'thriller', label: 'Mindfuck / Plot Twist', kw: 'трилер', moodCode: 'plot-twist' },
+  { id: 'cozy', label: 'Cozy & Nostalgic', kw: 'меланхолія', moodCode: 'cozy-nostalgia' },
+  { id: 'family', label: 'Found Family / Пригоди', kw: 'пригоди', moodCode: 'found-family' },
 ];
 
 const DURATION_FILTERS = [
@@ -46,13 +46,7 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
       // 1. Фільтр вайбу
       const activeVibe = ROULETTE_VIBES.find((v) => v.id === selectedVibe);
       let matchesVibe = true;
-      if (activeVibe && activeVibe.kw) {
-        const kw = activeVibe.kw.toLowerCase();
-        const inMood = item?.mood && item.mood.toLowerCase().includes(kw);
-        const inGenres = item?.genres && item.genres.some((g) => g.toLowerCase().includes(kw));
-        const inSynopsis = item?.synopsis && item.synopsis.toLowerCase().includes(kw);
-        matchesVibe = inMood || inGenres || inSynopsis;
-      }
+      if (activeVibe && activeVibe.moodCode) matchesVibe = item?.moodCodes?.includes(activeVibe.moodCode) || false;
 
       // 2. Фільтр тривалості
       let matchesDuration = true;
@@ -226,7 +220,7 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent flex flex-col justify-end p-3.5">
                 <div className="flex items-center gap-2 text-[10px] font-sans font-bold text-dark-accent uppercase mb-0.5">
                   <Star className="w-3 h-3 fill-dark-accent" />
-                  <span>IMDb {selectedMovie.rating}</span>
+                  <span>{selectedMovie.ratingSource || 'TMDB'} {selectedMovie.rating}</span>
                   {selectedMovie.duration && (
                     <>
                       <span>•</span>

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Search, User, LogOut, Dice5 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { useLanguage } from '../context/LanguageContext';
@@ -155,6 +154,20 @@ export const Navbar = ({
             {language === 'uk' ? 'EN' : 'УК'}
           </button>
         </div>
+      </div>
+      <div className="relative mx-auto max-w-6xl px-4 pb-3 sm:px-6 md:hidden">
+        <Search className="absolute left-7 top-2.5 w-3.5 h-3.5 text-light-textSecondary dark:text-dark-textSecondary sm:left-9" />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(event) => {
+            setSearchQuery(event.target.value);
+            if (currentView !== 'catalog') setCurrentView('catalog');
+          }}
+          placeholder={t('Пошук фільму...')}
+          aria-label={t('Пошук фільму...')}
+          className="w-full rounded-md border border-light-border bg-light-surface py-2 pl-9 pr-3 text-xs text-light-textPrimary placeholder-light-textSecondary focus:border-yellow-400 focus:outline-none dark:border-dark-border dark:bg-dark-surface dark:text-dark-textPrimary dark:placeholder-dark-textSecondary"
+        />
       </div>
     </header>
   );

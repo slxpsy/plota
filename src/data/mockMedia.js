@@ -156,8 +156,3 @@ export const INITIAL_MEDIA = [
     synopsis: "Ветеран В'єтнаму працює нічним таксистом у Нью-Йорку."
   }
 ];
-cast: [
-  { id: 'a1', name: 'Меттью Макконахі', character: 'Купер', photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150' },
-  { id: 'a2', name: 'Енн Гетевей', character: 'Бренд', photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150' },
-  { id: 'a3', name: 'Джессіка Честейн', character: 'Мерф', photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150' },
-]

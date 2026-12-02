@@ -1,4 +1,3 @@
-import React from 'react';
 import { PosterCarousel } from './PosterCarousel';
 import { MediaCard } from './MediaCard';
 import { VibeCheck } from './VibeCheck';
@@ -13,6 +12,7 @@ export const Home = ({
   onToggleWatchlist,
 }) => {
   const { t } = useLanguage();
+  const popularMedia = [...trendingMedia].sort((a, b) => b.rating - a.rating).slice(0, 12);
   return (
     <div className="w-full font-sans">
       <PosterCarousel
@@ -47,7 +47,7 @@ export const Home = ({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {trendingMedia.slice(0, 12).map((item) => (
+            {popularMedia.map((item) => (
               <MediaCard key={item.id} media={item} onClick={onSelectMedia} />
             ))}
           </div>

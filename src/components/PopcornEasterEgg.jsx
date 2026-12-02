@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // Підхоплюємо виключно kernel.png та popcorn.png з src/assets/ (або src/assets/popcorn/)
@@ -63,7 +63,7 @@ export const PopcornEasterEgg = () => {
   const handlePop = (id) => {
     if (poppedState[id] || !popcornSprite) return;
 
-    const randomRotate = Math.floor(Math.random() * 360);
+    const randomRotate = (id.charCodeAt(0) * 37 + id.charCodeAt(1) * 53) % 360;
 
     setPoppedState((prev) => ({
       ...prev,

@@ -1,0 +1,35 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Plota API", "version": "0.1.0", "description": "Movie catalog API for the Plota coursework." },
+  "servers": [{ "url": "http://localhost:3001" }],
+  "paths": {
+    "/api/health": { "get": { "summary": "Check database connection", "responses": { "200": { "description": "Database available" }, "503": { "description": "Database unavailable" } } } },
+    "/api/movies": { "get": { "summary": "List and filter movies", "parameters": [
+      { "name": "search", "in": "query", "schema": { "type": "string" } },
+      { "name": "genre", "in": "query", "schema": { "type": "string" } },
+      { "name": "year", "in": "query", "schema": { "type": "string", "enum": ["2020s", "2010s", "2000s", "older"] } },
+      { "name": "minRating", "in": "query", "schema": { "type": "number", "minimum": 0, "maximum": 10 } },
+      { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["rating", "newest", "oldest", "title"] } },
+      { "name": "lang", "in": "query", "schema": { "type": "string", "enum": ["uk", "en"] } },
+      { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 250 } },
+      { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } }
+    ], "responses": { "200": { "description": "Paginated movie list", "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Movie" } }, "total": { "type": "integer" }, "page": { "type": "integer" }, "totalPages": { "type": "integer" }, "genres": { "type": "array", "items": { "type": "string" } } } } } } }, "503": { "description": "Database not configured" } } } },
+    "/api/search": { "get": { "summary": "Search TMDB for movies beyond the local catalog", "parameters": [
+      { "name": "query", "in": "query", "required": true, "schema": { "type": "string", "minLength": 2, "maxLength": 100 } },
+      { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 500 } }
+    ], "responses": { "200": { "description": "TMDB search previews with genres; runtime is available after opening a movie" }, "400": { "description": "Invalid query" } } } },
+    "/api/movies/tmdb/{id}": { "post": { "summary": "Get and cache full movie details and cast from TMDB", "parameters": [
+      { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+    ], "responses": { "200": { "description": "Movie details", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Movie" } } } } } } },
+    "/api/movies/{id}": { "get": { "summary": "Get a movie", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }], "responses": { "200": { "description": "Movie", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Movie" } } } }, "404": { "description": "Movie not found" } } } }
+  },
+  "components": { "schemas": { "Movie": { "type": "object", "properties": {
+    "id": { "type": "string", "format": "uuid" }, "tmdb_id": { "type": "integer", "nullable": true },
+    "title_uk": { "type": "string" }, "title_en": { "type": "string" },
+    "synopsis_uk": { "type": "string" }, "synopsis_en": { "type": "string" },
+    "release_year": { "type": "integer", "nullable": true }, "duration_minutes": { "type": "integer", "nullable": true },
+    "imdb_rating": { "type": "number", "nullable": true }, "tmdb_rating": { "type": "number", "nullable": true }, "poster_url": { "type": "string", "nullable": true },
+    "backdrop_url": { "type": "string", "nullable": true }, "trailer_url": { "type": "string", "nullable": true },
+    "genres": { "type": "array", "items": { "type": "object" } }, "moods": { "type": "array", "items": { "type": "object" } }, "cast": { "type": "array", "items": { "type": "object" } }
+  } } } }
+}

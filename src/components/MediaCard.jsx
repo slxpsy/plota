@@ -1,4 +1,4 @@
-import React from 'react';
+import { useRef, useState } from 'react';
 import { Star, Clock, Film } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -11,9 +11,15 @@ export const SkeletonCard = () => (
 );
 
 export const MediaCard = ({ media, onClick }) => {
-  const { movieTitle } = useLanguage();
-  const title = movieTitle(media);
+  const { movieTitle, movieDuration } = useLanguage();
+  const titleRef = useRef(null);
+  const [isTitleTruncated, setIsTitleTruncated] = useState(false);
   if (!media) return null;
+  const title = movieTitle(media);
+  const checkTitleOverflow = () => {
+    const element = titleRef.current;
+    setIsTitleTruncated(Boolean(element && element.scrollWidth > element.clientWidth + 1));
+  };
 
   return (
     /* 
@@ -21,9 +27,16 @@ export const MediaCard = ({ media, onClick }) => {
       що змушує активну картку бути "поверх" усіх сусідів.
     */
     <div 
-      className="relative group cursor-pointer font-sans select-none hover:z-20 transition-[z-index] duration-150" 
-      onClick={() => onClick(media)}
+      className="relative group self-start cursor-pointer font-sans select-none hover:z-20 transition-[z-index] duration-150"
+      onMouseEnter={checkTitleOverflow}
+      onFocusCapture={checkTitleOverflow}
     >
+      <button
+        type="button"
+        onClick={() => onClick(media)}
+        aria-label={title}
+        className="absolute inset-0 z-40 w-full rounded-md cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-accent"
+      />
       
       {/* 
         ЗАДНІЙ ЖОВТИЙ ШАР:
@@ -52,36 +65,47 @@ export const MediaCard = ({ media, onClick }) => {
                    flex flex-col justify-between shadow-xs"
       >
         <div className="relative w-full aspect-[2/3] rounded-sm overflow-hidden bg-stone-900">
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-stone-800 to-stone-950 p-3 text-center text-stone-300" aria-hidden="true">
+          <div className="absolute inset-0 z-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-stone-800 to-stone-950 p-3 text-center text-stone-300" aria-hidden="true">
             <Film className="h-7 w-7 text-dark-accent/80" />
-            <span className="font-heading text-sm font-bold line-clamp-3">{title}</span>
+            <span className="media-card-fallback-title font-heading text-sm font-bold line-clamp-3">{title}</span>
           </div>
           <img
             src={media.poster}
             alt={title}
             loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-300"
+            className="relative z-10 w-full h-full object-cover transition-transform duration-300"
             onError={(event) => { event.currentTarget.style.display = 'none'; }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-40 group-hover:opacity-20 transition-opacity" />
+          <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-40 group-hover:opacity-20 transition-opacity pointer-events-none" />
+          {isTitleTruncated && (
+            <div aria-hidden="true" className="absolute inset-x-0 bottom-0 z-30 pointer-events-none bg-gradient-to-t from-black via-black/85 to-transparent px-3 pb-3 pt-12 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+              <span className="block font-heading text-xs font-medium leading-snug text-white break-words">{title}</span>
+            </div>
+          )}
           
           {/* Рейтинг */}
-          <div className="absolute top-2 right-2 px-2 py-0.5 rounded-sm bg-black/80 text-dark-imdb text-[11px] font-sans font-bold flex items-center gap-1 shadow-xs">
-            <Star className="w-3 h-3 fill-dark-imdb text-dark-imdb" />
-            <span>{media.rating}</span>
-          </div>
+          {media.rating > 0 && (
+            <div className="absolute z-30 top-2 right-2 px-2 py-0.5 rounded-sm bg-black/80 text-dark-imdb text-[11px] font-sans font-bold flex items-center gap-1 shadow-xs">
+              <Star className="w-3 h-3 fill-dark-imdb text-dark-imdb" />
+              <span>{media.rating}</span>
+            </div>
+          )}
         </div>
 
         <div className="mt-2.5 px-0.5">
-          <h3 className="font-heading font-bold uppercase tracking-wide text-light-textPrimary dark:text-dark-textPrimary text-sm line-clamp-1 group-hover:text-dark-accent transition-colors">
-            {title}
-          </h3>
+          <div className="h-5">
+            <h3 ref={titleRef} className="media-card-title font-heading font-bold uppercase tracking-wide text-light-textPrimary dark:text-dark-textPrimary text-sm leading-[1.35] group-hover:text-dark-accent transition-colors">
+              {title}
+            </h3>
+          </div>
           <div className="flex items-center justify-between mt-1 text-xs text-light-textSecondary dark:text-dark-textSecondary font-sans font-medium">
             <span>{media.year}</span>
-            <span className="flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              {media.duration}
-            </span>
+            {media.duration && (
+              <span className="flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                {movieDuration(media.duration)}
+              </span>
+            )}
           </div>
         </div>
       </article>

@@ -1,4 +1,3 @@
-import React from 'react';
 import { X, Star, Clock } from 'lucide-react';
 
 export const MediaModal = ({ media, onClose }) => {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { Film, User, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 

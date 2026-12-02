@@ -1,16 +1,13 @@
-# React + Vite
+# Plota client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React and Vite client for the Plota movie catalog coursework.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Install Node.js and run `npm install` in this directory.
+2. Configure and start the API as described in [`server/README.md`](server/README.md).
+3. Run `npm run dev` and open the URL printed by Vite. Vite forwards `/api` to the API on port 3001.
 
-## React Compiler
+The catalog reads PostgreSQL movies through the Express API. Search uses TMDB through the server, and opening a search result saves its full details and cast to PostgreSQL. The home page shows 12 top-rated movies from the catalog. Mood tags for the starter set are in [`database/003_starter_moods.sql`](database/003_starter_moods.sql); moods for newly discovered movies need editorial assignment.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Do not commit `server/.env` or database passwords.

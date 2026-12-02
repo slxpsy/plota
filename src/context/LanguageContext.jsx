@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 const LanguageContext = createContext(null);
 
@@ -6,13 +6,14 @@ const translations = {
   'Головна': 'Home', 'Каталог': 'Catalog', 'Пошук фільму...': 'Search movies...',
   'Випадковий фільм': 'Random movie', 'Увійти': 'Sign in', 'Вийти': 'Sign out',
   'Популярне в каталозі': 'Popular in the catalog', 'Стрічки з найвищими оцінками глядачів': 'Top-rated movies by viewers',
+  'Схожі фільми': 'Similar movies', 'За жанрами, настроями, акторами та роком випуску': 'Based on genres, moods, cast, and release year',
   'Увесь каталог': 'Browse all movies', 'фільтри під настрій': 'mood-based discovery',
   'Скинути Vibecheck': 'Clear Vibecheck', 'Знайдено:': 'Found:', 'Результати Vibecheck для': 'Vibecheck results for',
   'Під цей Vibecheck поки немає відповідних фільмів у каталозі.': 'No movies in the catalog match this Vibecheck yet.',
   'Каталог та фільтри': 'Catalog & filters', 'Знайдено': 'Found', 'Скинути все': 'Reset all',
   'Жанр': 'Genre', 'Усі жанри': 'All genres', 'Фантастика': 'Sci-Fi', 'Драма': 'Drama', 'Трилер': 'Thriller', 'Кримінал': 'Crime', 'Екшн': 'Action', 'Біографія': 'Biography', 'Мелодрама': 'Romance', 'Музика': 'Music',
   'Рік випуску': 'Release year', 'Усі роки': 'All years', 'Класика (до 2000)': 'Classics (pre-2000)',
-  'Мін. Рейтинг IMDb': 'Min. IMDb rating', 'Будь-який': 'Any', 'Сортувати за': 'Sort by', 'За замовчуванням': 'Default', 'Рейтингом (спочатку вищий)': 'Rating (highest first)', 'Роком (спочатку новіші)': 'Year (newest first)', 'Роком (спочатку старіші)': 'Year (oldest first)', 'Назвою (А-Я)': 'Title (A–Z)',
+  'Мін. рейтинг TMDB': 'Min. TMDB rating', 'Будь-який': 'Any', 'Сортувати за': 'Sort by', 'За замовчуванням': 'Default', 'Рейтингом (спочатку вищий)': 'Rating (highest first)', 'Роком (спочатку новіші)': 'Year (newest first)', 'Роком (спочатку старіші)': 'Year (oldest first)', 'Назвою (А-Я)': 'Title (A–Z)',
   'Нічого не знайдено': 'No movies found', 'Спробуйте змінити або скинути вибрані фільтри.': 'Try changing or resetting your filters.', 'Скинути фільтри': 'Reset filters',
   'Трейлер': 'Trailer', 'Детальніше': 'View details', 'У списку перегляду': 'In watchlist', 'Додати до списку перегляду': 'Add to watchlist',
   'Категорія або вайб:': 'Genre or mood:', 'Тривалість фільму:': 'Movie runtime:', 'Запустити Movie Hunter': 'Start Movie Hunter', 'Перекрутити': 'Pick another', 'Перейти': 'View movie',
@@ -27,16 +28,20 @@ const translations = {
   'Улюблені ({favoriteMedia.length})': 'Favorites ({favoriteMedia.length})',
   'усі вайби': 'All moods',
   'Movie Hunter — Пошук наосліп': 'Movie Hunter — Blind pick', 'Закрити Movie Hunter': 'Close Movie Hunter', 'фільмів': 'movies',
-  'Усі вайби': 'All moods', 'Переглянути каталог': 'Browse catalog', 'Оцініть переглянутий фільм і поділіться враженнями на його сторінці.': 'Rate a movie you have watched and share your thoughts on its page.', 'Переключити тему': 'Toggle theme', 'Змінити мову на українську': 'Switch language to Ukrainian', 'Вийти': 'Sign out', 'Видалити свій відгук': 'Delete your review', 'Список улюбленого поки порожній': 'Your favorites list is empty', 'Список перегляду порожній': 'Your watchlist is empty', 'Рецензій поки немає': 'No reviews yet',
+  'Усі вайби': 'All moods', 'Переглянути каталог': 'Browse catalog', 'Оцініть переглянутий фільм і поділіться враженнями на його сторінці.': 'Rate a movie you have watched and share your thoughts on its page.', 'Переключити тему': 'Toggle theme', 'Змінити мову на українську': 'Switch language to Ukrainian', 'Видалити свій відгук': 'Delete your review',
   'Постер фільму': 'Movie poster', 'Слайд': 'Slide', 'із': 'of', 'Показати слайд': 'Show slide', 'Попередній фільм': 'Previous movie', 'Наступний фільм': 'Next movie', 'Трейлер:': 'Trailer:', 'Закрити трейлер': 'Close trailer', 'У списку': 'In watchlist', 'У список': 'Add to watchlist',
   'Вибір редакції': "Editor's pick", 'Класика фантастики': 'Sci-fi classic', 'Прем’єра сезону': 'Season premiere', 'Morally Grey / Нуар': 'Morally Grey / Noir', 'Found Family / Пригоди': 'Found Family / Adventure',
   'Список улюбленого поки порожній': 'Your favorites list is empty', 'Зберігайте фільми, до яких хочете повернутися, і вони з’являться тут.': 'Save movies you want to revisit and they will appear here.', 'Знайти фільми': 'Find movies', 'Список перегляду порожній': 'Your watchlist is empty', 'Додавайте сюди фільми, які плануєте подивитися найближчим часом.': 'Add movies you plan to watch soon.', 'Обрати фільм': 'Browse movies', 'Рецензій поки немає': 'No reviews yet', 'Персональні добірки': 'Custom collections', 'Створити список': 'Create a list',
   'Видалити відгук': 'Delete review', 'Показати ще': 'Show more', 'Ваші тематичні листи та колекції:': 'Your themed lists and collections:', 'Немає персональних списків': 'No custom lists yet', 'Натисніть кнопку вище, щоб створити добірку (наприклад: "Топ 5 нуару").': 'Use the button above to create a collection (for example, “Top 5 noir films”).', 'У цьому списку поки немає фільмів. Додавайте їх зі сторінки будь-якого фільму!': 'This list is empty. Add movies from any movie page!', 'Видалити список': 'Delete list', 'Прибрати зі списку': 'Remove from list', 'Створити новий список': 'Create a new list', 'Назва списку *': 'List name *', 'наприклад: Топ атмосферного нуару': 'e.g. Atmospheric noir favorites', 'Опис (необов\'язково)': 'Description (optional)', 'Короткий опис добірки...': 'A short description of this collection...', 'Створити': 'Create',
   'У Plota з Жовтня 2026': 'On Plota since October 2026', 'ГОДИН ПЕРЕГЛЯДУ': 'HOURS WATCHED', 'РЕЦЕНЗІЙ': 'REVIEWS', 'У ЗБЕРЕЖЕНИХ': 'IN WATCHLIST', 'В УЛЮБЛЕНИХ': 'FAVORITES', 'Управління даними акаунта (JSON):': 'Account data (JSON):', 'Експортувати JSON': 'Export JSON', 'Імпортувати JSON': 'Import JSON', 'Мої рецензії': 'My reviews',
-  'Оцініть переглянутий фільм і поділіться враженнями на його сторінці.': 'Rate a movie you have watched and share your thoughts on its page.', 'Переглянути каталог': 'Browse catalog', 'Список улюбленого поки порожній': 'Your favorites list is empty', 'Список перегляду порожній': 'Your watchlist is empty', 'Рецензій поки немає': 'No reviews yet', 'Повторний перегляд': 'Rewatch', 'Показати ще': 'Show more',
+  'Повторний перегляд': 'Rewatch',
   'Дані успішно імпортовано!': 'Data imported successfully!', 'Помилка читання файлу JSON': 'Could not read the JSON file',
+  'ЧАС ОЦІНЕНИХ ФІЛЬМІВ': 'RATED MOVIE RUNTIME',
   'Резервна копія та дані акаунта': 'Backup & account data', 'Збережіть свої списки та вподобання або перенесіть їх з іншого пристрою.': 'Save your lists and favorites, or transfer them from another device.', 'Експортувати дані': 'Export data', 'Імпортувати дані': 'Import data',
   'Пригоди': 'Adventure', 'Детектив': 'Mystery', 'Не вдалося завантажити каталог медіа.': 'Could not load the movie catalog.',
+  'Бойовик': 'Action', 'Мультфільм': 'Animation', 'Комедія': 'Comedy', 'Сімейний': 'Family', 'Фентезі': 'Fantasy', 'Історичний': 'History', 'Жахи': 'Horror', 'Військовий': 'War', 'Вестерн': 'Western',
+  'Попередня сторінка': 'Previous page', 'Наступна сторінка': 'Next page',
+  'На цій сторінці': 'On this page',
   'Меттью Макконахі': 'Matthew McConaughey', 'Енн Гетевей': 'Anne Hathaway', 'Джессіка Честейн': 'Jessica Chastain', 'Купер': 'Cooper', 'Бренд': 'Brand', 'Мерф': 'Murph',
 };
 
@@ -73,7 +78,7 @@ export const LanguageProvider = ({ children }) => {
       ? (movie.originalTitle || movie.title).toLocaleUpperCase('en-US')
       : movie.title,
     movieSynopsis: (movie) => language === 'en'
-      ? (englishSynopses[movie.originalTitle] || movie.synopsis)
+      ? (movie.synopsisEn || englishSynopses[movie.originalTitle] || movie.synopsis)
       : movie.synopsis,
     movieDuration: (duration) => language === 'en' ? duration.replace('хв', 'min') : duration,
   }), [language]);

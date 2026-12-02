@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { 
   Calendar, 
   Heart, 
@@ -82,18 +82,13 @@ export const ProfilePage = ({
 
   if (!user) return null;
 
-  // Розрахунок часу перегляду
-  const allUserMediaMap = new Map();
-  [...favoriteMedia, ...watchlistMedia].forEach((item) => {
-    if (item && item.id) {
-      allUserMediaMap.set(String(item.id), item);
-    }
+  // Лише оцінені стрічки мають підтверджену взаємодію користувача.
+  const reviewedMedia = new Map();
+  userReviews.forEach((review) => {
+    const movie = allMedia.find((item) => String(item.id) === String(review.mediaId));
+    reviewedMedia.set(String(review.mediaId), review.mediaDuration || movie?.duration || '');
   });
-
-  let totalMinutes = 0;
-  allUserMediaMap.forEach((item) => {
-    totalMinutes += parseDurationInMinutes(item?.duration);
-  });
+  const totalMinutes = [...reviewedMedia.values()].reduce((sum, duration) => sum + parseDurationInMinutes(duration), 0);
 
   const watchHours = Math.floor(totalMinutes / 60);
   const watchMins = totalMinutes % 60;
@@ -145,7 +140,7 @@ export const ProfilePage = ({
               {watchTimeFormatted}
             </span>
             <span className="block text-[10px] font-sans font-bold uppercase tracking-wider text-light-textSecondary dark:text-dark-textSecondary">
-              {t('ГОДИН ПЕРЕГЛЯДУ')}
+              {t('ЧАС ОЦІНЕНИХ ФІЛЬМІВ')}
             </span>
           </div>
 
@@ -289,7 +284,7 @@ export const ProfilePage = ({
               const movieTitle = review.mediaTitle || movieInCatalog?.title || `Фільм #${review.mediaId}`;
               const moviePoster = review.mediaPoster || movieInCatalog?.poster;
 
-              const targetMedia = movieInCatalog || {
+              const targetMedia = movieInCatalog || review.mediaSnapshot || {
                 id: review.mediaId,
                 title: movieTitle,
                 poster: moviePoster
@@ -301,31 +296,22 @@ export const ProfilePage = ({
                   className="bg-light-surface dark:bg-dark-surface p-4 rounded-md border border-light-border dark:border-dark-border shadow-xs flex flex-col sm:flex-row gap-4 justify-between"
                 >
                   <div className="flex gap-3">
-                    {moviePoster ? (
-                      <img
-                        src={moviePoster}
-                        alt={movieTitle}
-                        className="w-12 h-16 object-cover rounded-xs cursor-pointer hover:opacity-80 shrink-0"
-                        onClick={() => onSelectMedia(targetMedia)}
-                      />
-                    ) : (
-                      <div 
-                        className="w-12 h-16 bg-stone-800 rounded-xs flex items-center justify-center text-stone-500 shrink-0 cursor-pointer"
-                        onClick={() => onSelectMedia(targetMedia)}
-                      >
-                        <Film className="w-5 h-5" />
-                      </div>
-                    )}
+                    <button type="button" onClick={() => onSelectMedia(targetMedia)} aria-label={movieTitle} className="w-12 h-16 shrink-0 rounded-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-accent">
+                      {moviePoster ? (
+                        <img src={moviePoster} alt="" className="w-full h-full object-cover rounded-xs hover:opacity-80" />
+                      ) : (
+                        <span className="w-full h-full bg-stone-800 rounded-xs flex items-center justify-center text-stone-500"><Film className="w-5 h-5" /></span>
+                      )}
+                    </button>
 
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                      <h3
-                          className="text-sm font-heading font-bold uppercase text-light-textPrimary dark:text-dark-textPrimary cursor-pointer hover:text-dark-accent transition-colors"
-                          onClick={() => onSelectMedia(targetMedia)}
-                        >
+                      <h3 className="text-sm font-heading font-bold uppercase text-light-textPrimary dark:text-dark-textPrimary">
+                        <button type="button" onClick={() => onSelectMedia(targetMedia)} className="text-left hover:text-dark-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-accent">
                           {language === 'en'
                             ? (targetMedia.originalTitle || movieTitle).toLocaleUpperCase('en-US')
                             : movieTitle}
+                        </button>
                         </h3>
 
                         {review.isRewatch && (
@@ -443,16 +429,13 @@ export const ProfilePage = ({
                     <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
                       {list.items.map((item) => (
                         <div key={item.id} className="relative group">
-                          <img
-                            src={item.poster}
-                            alt={item.title}
-                            className="w-full aspect-[2/3] object-cover rounded-xs border border-light-border dark:border-dark-border cursor-pointer hover:opacity-80"
-                            onClick={() => onSelectMedia(item)}
-                          />
+                          <button type="button" onClick={() => onSelectMedia(item)} aria-label={item.title} className="block w-full rounded-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-accent">
+                            <img src={item.poster} alt="" className="w-full aspect-[2/3] object-cover rounded-xs border border-light-border dark:border-dark-border hover:opacity-80" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => onRemoveFromList(list.id, item.id)}
-                            className="absolute top-1 right-1 p-1 bg-black/80 text-white rounded-full opacity-0 group-hover:opacity-100 hover:bg-red-600 transition-all cursor-pointer"
+                            className="absolute top-1 right-1 p-1 bg-black/80 text-white rounded-full opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-red-600 transition-all cursor-pointer"
                             title={t('Прибрати зі списку')}
                           >
                             <X className="w-3 h-3" />
