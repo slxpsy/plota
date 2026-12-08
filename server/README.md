@@ -17,3 +17,5 @@ To import the curated starter set of 12 films, run `002_tmdb_cast.sql` in Supaba
 Run `npm run import:popular` to add ten TMDB discovery pages of highly rated, released films. It skips IDs already in the database and can be rerun. Run `database/003_starter_moods.sql` after the starter import to add editorial mood tags; TMDB does not provide these custom tags.
 
 Run `npm run import:winter` to import eight curated winter films and tag them as the winter collection. The script applies [`database/005_winter_collection.sql`](../database/005_winter_collection.sql) after importing any missing films. It is safe to rerun and does not create duplicate film or tag records.
+
+Run [`database/006_editorial_moods.sql`](../database/006_editorial_moods.sql) after the wider catalog import to assign reviewed mood tags for VibeCheck and Movie Hunter. The SQL is idempotent; it adds only missing film–mood links.

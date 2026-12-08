@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { Dice5, X, ArrowRight, RefreshCw, Star, Clock, Sparkles, SlidersHorizontal } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -20,6 +20,15 @@ const DURATION_FILTERS = [
   { id: 'long', label: '120+ хв' },
 ];
 
+const shuffleIds = (ids) => {
+  const shuffled = [...ids];
+  for (let index = shuffled.length - 1; index > 0; index--) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+  }
+  return shuffled;
+};
+
 // Універсальний парсер хвилин з будь-якого текстового рядка
 const parseDurationInMinutes = (durationStr) => {
   if (!durationStr) return 0;
@@ -37,6 +46,16 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
   const [selectedMovie, setSelectedMovie] = useState(null);
   const [isSpinning, setIsSpinning] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
+  const remainingIdsRef = useRef([]);
+  const spinTimerRef = useRef(null);
+
+  useEffect(() => () => clearInterval(spinTimerRef.current), []);
+
+  const stopSpin = () => {
+    clearInterval(spinTimerRef.current);
+    spinTimerRef.current = null;
+    setIsSpinning(false);
+  };
 
   // Фільтрація списку під обраний вайб ТА тривалість
   const pool = useMemo(() => {
@@ -65,35 +84,54 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
       return;
     }
 
+    const availableIds = new Set(currentPool.map((movie) => movie.id));
+    let remainingIds = remainingIdsRef.current.filter((id) => availableIds.has(id));
+    if (remainingIds.length === 0) {
+      remainingIds = shuffleIds(currentPool.map((movie) => movie.id));
+      if (remainingIds.length > 1 && remainingIds[0] === selectedMovie?.id) {
+        [remainingIds[0], remainingIds[1]] = [remainingIds[1], remainingIds[0]];
+      }
+    }
+    const winnerId = remainingIds.shift();
+    remainingIdsRef.current = remainingIds;
+    const winner = currentPool.find((movie) => movie.id === winnerId);
+
+    stopSpin();
     setHasStarted(true);
     setIsSpinning(true);
-    
+
     let counter = 0;
-    const interval = setInterval(() => {
+    spinTimerRef.current = setInterval(() => {
       const randomIndex = Math.floor(Math.random() * currentPool.length);
       setSelectedMovie(currentPool[randomIndex]);
       counter++;
 
-      if (counter > 10) {
-        clearInterval(interval);
-        setIsSpinning(false);
+      if (counter >= 10) {
+        stopSpin();
+        setSelectedMovie(winner);
       }
     }, 70);
   };
 
   const handleVibeChange = (vibeId) => {
+    stopSpin();
+    remainingIdsRef.current = [];
     setSelectedVibe(vibeId);
     setSelectedMovie(null);
     setHasStarted(false);
   };
 
   const handleDurationChange = (durId) => {
+    stopSpin();
+    remainingIdsRef.current = [];
     setSelectedDuration(durId);
     setSelectedMovie(null);
     setHasStarted(false);
   };
 
   const handleClose = () => {
+    stopSpin();
+    remainingIdsRef.current = [];
     setSelectedMovie(null);
     setHasStarted(false);
     setSelectedVibe('all');

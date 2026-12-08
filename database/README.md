@@ -6,6 +6,8 @@ Run `004_auth_profiles.sql` once after the schema. It adds a case-insensitive us
 
 The winter editorial collection reuses the `moods` and `movie_moods` many-to-many relationship. Import and tag its eight films with `npm run import:winter` in `server/`, or apply `005_winter_collection.sql` after the matching films are present. The script and SQL can be run again without duplicating records.
 
+After importing the wider catalog, run `006_editorial_moods.sql` to assign reviewed mood tags to selected films. The assignments use TMDB IDs and `on conflict do nothing`, so rerunning the file is safe. New imports still need editorial review before they receive mood tags.
+
 ```mermaid
 erDiagram
     AUTH_USERS ||--|| PROFILES : owns
