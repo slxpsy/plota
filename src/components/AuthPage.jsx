@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { Film, User, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
+import { requireSupabase } from '../lib/supabase';
+import { getCurrentProfile } from '../lib/accountStore';
 
 export const AuthPage = ({ onLoginSuccess, onCancel }) => {
   const { t } = useLanguage();
@@ -13,25 +15,16 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
   const [password, setPassword] = useState('');     // Пароль
   
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  // Отримання базик зареєстрованих користувачів
-  const getRegisteredUsers = () => {
-    try {
-      const saved = localStorage.getItem('plota_registered_users');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  };
-
-  const handleAuthSubmit = (e) => {
+  const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setError('');
-
-    const registeredUsers = getRegisteredUsers();
-
-    if (isRegister) {
-      // --- РЕЄСТРАЦІЯ ---
+    setSubmitting(true);
+    try {
+      const client = requireSupabase();
+      let authUser;
+      if (isRegister) {
       const trimmedUsername = username.trim();
       const trimmedEmail = email.trim().toLowerCase();
 
@@ -39,73 +32,45 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
         setError(t('Будь ласка, заповніть усі поля'));
         return;
       }
-
-      if (trimmedUsername.length < 3) {
-        setError(t('Нікнейм має містити щонайменше 3 символи'));
+      if (trimmedUsername.length < 3 || trimmedUsername.length > 30) {
+        setError(t('Нікнейм має містити від 3 до 30 символів'));
         return;
       }
-
-      // Перевірка на унікальність нікнейму (без урахування регістру)
-      const isUsernameTaken = registeredUsers.some(
-        (u) => u.username && u.username.toLowerCase() === trimmedUsername.toLowerCase()
-      );
-      if (isUsernameTaken) {
+      if (password.length < 6) {
+        setError(t('Пароль має містити щонайменше 6 символів'));
+        return;
+      }
+      const { data: matches, error: lookupError } = await client.from('profiles').select('id').ilike('username', trimmedUsername).limit(1);
+      if (lookupError) throw lookupError;
+      if (matches.length) {
         setError(t('Цей нікнейм уже зайнятий. Оберіть інший!'));
         return;
       }
-
-      // Перевірка на унікальність email
-      const isEmailTaken = registeredUsers.some(
-        (u) => u.email && u.email.toLowerCase() === trimmedEmail
-      );
-      if (isEmailTaken) {
-        setError(t('Користувач із такою поштою вже існує'));
+      const { data, error: authError } = await client.auth.signUp({
+        email: trimmedEmail, password,
+        options: { data: { username: trimmedUsername } },
+      });
+      if (authError) throw authError;
+      if (!data.session) {
+        setError(t('Перевірте пошту для підтвердження реєстрації або вимкніть Confirm email у Supabase Auth.'));
         return;
       }
-
-      // Створення нового юзера
-      const newUser = {
-        id: 'usr-' + Date.now(),
-        username: trimmedUsername,
-        name: trimmedUsername, // Ім'я для відображення дорівнює нікнейму
-        email: trimmedEmail,
-        password: password
-      };
-
-      const updatedUsers = [...registeredUsers, newUser];
-      localStorage.setItem('plota_registered_users', JSON.stringify(updatedUsers));
-
-      // Успішна авторизація
-      onLoginSuccess(newUser);
-
-    } else {
-      // --- ВХІД (За нікнеймом АБО за поштою) ---
-      const trimmedInput = loginInput.trim();
-
-      if (!trimmedInput || !password) {
-        setError(t('Введіть нікнейм/email та пароль'));
+      authUser = data.user;
+      } else {
+      const trimmedEmail = loginInput.trim().toLowerCase();
+      if (!trimmedEmail || !password) {
+        setError(t('Введіть email та пароль'));
         return;
       }
-
-      // Шукаємо користувача за нікнеймом або email
-      const foundUser = registeredUsers.find(
-        (u) =>
-          (u.username && u.username.toLowerCase() === trimmedInput.toLowerCase()) ||
-          (u.email && u.email.toLowerCase() === trimmedInput.toLowerCase())
-      );
-
-      if (!foundUser) {
-        setError(t('Користувача з таким нікнеймом або email не знайдено'));
-        return;
+      const { data, error: authError } = await client.auth.signInWithPassword({ email: trimmedEmail, password });
+      if (authError) throw authError;
+      authUser = data.user;
       }
-
-      if (foundUser.password !== password) {
-        setError(t('Невірний пароль'));
-        return;
-      }
-
-      // Успішний вхід
-      onLoginSuccess(foundUser);
+      onLoginSuccess(await getCurrentProfile(authUser));
+    } catch (authError) {
+      setError(authError.message || t('Не вдалося увійти. Спробуйте ще раз.'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -124,7 +89,7 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
           <p className="text-xs text-light-textSecondary dark:text-dark-textSecondary">
             {isRegister
               ? t('Створіть свій унікальний профіль для оцінок та рецензій')
-              : t('Увійдіть за допомогою нікнейму або електронної пошти')}
+              : t('Увійдіть за допомогою електронної пошти')}
           </p>
         </div>
 
@@ -177,18 +142,18 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
               </div>
             </>
           ) : (
-            /* Вхід: Нікнейм або Email */
+            /* Вхід через email */
             <div className="space-y-1">
               <label className="text-[11px] font-sans font-bold uppercase tracking-wider text-light-textSecondary dark:text-dark-textSecondary">
-                {t('Нікнейм або Email')}
+                Email
               </label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-light-textSecondary dark:text-dark-textSecondary" />
                 <input
-                  type="text"
+                  type="email"
                   value={loginInput}
                   onChange={(e) => setLoginInput(e.target.value)}
-                  placeholder={t('Введіть нікнейм або пошту...')}
+                  placeholder="user@example.com"
                   className="w-full pl-9 pr-3 py-2 text-xs font-sans bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-xs text-light-textPrimary dark:text-dark-textPrimary focus:outline-none focus:border-dark-accent"
                   required
                 />
@@ -217,6 +182,7 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
           {/* Кнопка відправки */}
           <button
             type="submit"
+            disabled={submitting}
             className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xs bg-dark-accent text-slate-950 text-xs font-sans font-bold uppercase hover:opacity-90 transition-opacity cursor-pointer pt-3"
           >
             <span>{t(isRegister ? 'Зареєструватися' : 'Увійти')}</span>

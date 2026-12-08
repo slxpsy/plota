@@ -6,7 +6,8 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "import:movies": "node src/importTmdb.js",
-    "import:popular": "node src/importPopular.js"
+    "import:popular": "node src/importPopular.js",
+    "import:winter": "node src/importWinter.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

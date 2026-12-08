@@ -12,15 +12,9 @@ import { RandomMovieModal } from './components/RandomMovieModal';
 import { toMedia, useMediaCatalog } from './hooks/useMediaCatalog';
 import { SlidersHorizontal, AlertCircle, RotateCcw } from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
-
-const readAccountArray = (name, userKey) => {
-  try {
-    const value = JSON.parse(localStorage.getItem(`plota_${name}_${userKey}`) || '[]');
-    return Array.isArray(value) ? value : [];
-  } catch {
-    return [];
-  }
-};
+import { supabase } from './lib/supabase';
+import { getCurrentProfile, loadAccount, loadReviews, setSavedMovie, createList, deleteList, setListMovie, createReview, deleteReview, importAccountData } from './lib/accountStore';
+import { migrateLegacyAccount, removeLegacyPasswords } from './lib/legacyAccount';
 
 export function CatalogContent() {
   const { t, language } = useLanguage();
@@ -60,44 +54,57 @@ export function CatalogContent() {
   const [minRating, setMinRating] = useState(0);
   const [sortBy, setSortBy] = useState('default');
 
-  // Завантаження акаунта
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('plota_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(!supabase);
+  const [favorites, setFavorites] = useState([]);
+  const [watchlist, setWatchlist] = useState([]);
+  const [customLists, setCustomLists] = useState([]);
+  const [allGlobalReviews, setAllGlobalReviews] = useState([]);
+  const [accountError, setAccountError] = useState('');
 
-  const userIdKey = user ? (user.id || user.email || user.name) : 'guest';
+  const refreshAccount = async (userId) => {
+    const data = await loadAccount(userId);
+    setFavorites(data.favorites);
+    setWatchlist(data.watchlist);
+    setCustomLists(data.customLists);
+  };
 
-  // Персональні списки під конкретного користувача
-  const [favorites, setFavorites] = useState(() => readAccountArray('favorites', userIdKey));
-  const [watchlist, setWatchlist] = useState(() => readAccountArray('watchlist', userIdKey));
-  const [customLists, setCustomLists] = useState(() => readAccountArray('custom_lists', userIdKey));
-
-  // Глобальні рецензії
-  const [allGlobalReviews, setAllGlobalReviews] = useState(() => {
-    try {
-      const saved = localStorage.getItem('plota_global_reviews');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (e) {
-      console.error(e);
-    }
-    return [];
-  });
+  const refreshReviews = async () => setAllGlobalReviews(await loadReviews());
 
   useEffect(() => {
-    try {
-      localStorage.setItem('plota_global_reviews', JSON.stringify(allGlobalReviews));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [allGlobalReviews]);
+    removeLegacyPasswords();
+    if (!supabase) return;
+    let active = true;
+    const syncSession = async () => {
+      try {
+        const { data, error: authError } = await supabase.auth.getUser();
+        if (authError && authError.name !== 'AuthSessionMissingError') throw authError;
+        if (!active) return;
+        if (data.user) {
+          const profile = await getCurrentProfile(data.user);
+          if (!active) return;
+          setUser(profile);
+          await migrateLegacyAccount(profile);
+          await refreshAccount(profile.id);
+        } else {
+          setUser(null);
+          setFavorites([]);
+          setWatchlist([]);
+          setCustomLists([]);
+        }
+        await refreshReviews();
+      } catch (loadError) {
+        if (active) setAccountError(loadError.message);
+      } finally {
+        if (active) setAuthReady(true);
+      }
+    };
+    syncSession();
+    const { data: listener } = supabase.auth.onAuthStateChange(() => {
+      setTimeout(syncSession, 0);
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, []);
 
   const { data, allMovies, genres, addMovie, loading, discoveryLoading, catalogTotal, catalogTotalPages, error, searchTotalPages } = useMediaCatalog({
     searchQuery,
@@ -131,6 +138,19 @@ export function CatalogContent() {
     setPreviousView(fromView || currentView);
     setCurrentView('detail');
     setDetailError(false);
+    if (media.needsHydration) {
+      setSelectedMedia(null);
+      setDetailLoading(true);
+      fetch(`/api/movies/${media.id}`)
+        .then((response) => {
+          if (!response.ok) throw new Error(`Movie details returned ${response.status}`);
+          return response.json();
+        })
+        .then((movie) => setSelectedMedia(toMedia(movie)))
+        .catch((fetchError) => { console.error('Saved movie details failed:', fetchError); setDetailError(true); })
+        .finally(() => setDetailLoading(false));
+      return;
+    }
     if (!String(media.id).startsWith('tmdb-')) {
       setSelectedMedia(media);
       setDetailLoading(false);
@@ -156,119 +176,80 @@ export function CatalogContent() {
   };
 
   const handleLoginSuccess = (userData) => {
-    const accountKey = userData.id || userData.email || userData.name;
-    setFavorites(readAccountArray('favorites', accountKey));
-    setWatchlist(readAccountArray('watchlist', accountKey));
-    setCustomLists(readAccountArray('custom_lists', accountKey));
     setUser(userData);
-    try {
-      localStorage.setItem('plota_user', JSON.stringify(userData));
-    } catch (e) {
-      console.error(e);
-    }
+    migrateLegacyAccount(userData)
+      .then(() => Promise.all([refreshAccount(userData.id), refreshReviews()]))
+      .catch((error) => setAccountError(error.message));
     setCurrentView('profile');
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const { error: authError } = await supabase.auth.signOut();
+    if (authError) { setAccountError(authError.message); return; }
     setUser(null);
     setFavorites([]);
     setWatchlist([]);
     setCustomLists([]);
-    try {
-      localStorage.removeItem('plota_user');
-    } catch (e) {
-      console.error(e);
-    }
     setCurrentView('home');
   };
 
-  const toggleFavorite = (media) => {
+  const toggleFavorite = async (media) => {
+    if (!user) { setCurrentView('login'); return; }
     const exists = favorites.some((f) => String(f.id) === String(media.id));
-    const updated = exists
-      ? favorites.filter((f) => String(f.id) !== String(media.id))
-      : [...favorites, media];
-    setFavorites(updated);
     try {
-      localStorage.setItem(`plota_favorites_${userIdKey}`, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
+      await setSavedMovie('favorites', user.id, media.id, !exists);
+      await refreshAccount(user.id);
+    } catch (saveError) {
+      setAccountError(saveError.message);
     }
   };
 
-  const toggleWatchlist = (media) => {
+  const toggleWatchlist = async (media) => {
+    if (!user) { setCurrentView('login'); return; }
     const exists = watchlist.some((w) => String(w.id) === String(media.id));
-    const updated = exists
-      ? watchlist.filter((w) => String(w.id) !== String(media.id))
-      : [...watchlist, media];
-    setWatchlist(updated);
     try {
-      localStorage.setItem(`plota_watchlist_${userIdKey}`, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
+      await setSavedMovie('watchlist', user.id, media.id, !exists);
+      await refreshAccount(user.id);
+    } catch (saveError) {
+      setAccountError(saveError.message);
     }
   };
 
-  // Методи для персональних списків
-  const handleCreateList = ({ title, description }) => {
-    const newList = {
-      id: 'list-' + Date.now(),
-      title,
-      description,
-      items: []
-    };
-    const updated = [newList, ...customLists];
-    setCustomLists(updated);
+  const handleCreateList = async ({ title, description }) => {
     try {
-      localStorage.setItem(`plota_custom_lists_${userIdKey}`, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
+      await createList(user.id, title, description);
+      await refreshAccount(user.id);
+    } catch (saveError) {
+      setAccountError(saveError.message);
     }
   };
 
-  const handleDeleteList = (listId) => {
-    const updated = customLists.filter((l) => String(l.id) !== String(listId));
-    setCustomLists(updated);
+  const handleDeleteList = async (listId) => {
     try {
-      localStorage.setItem(`plota_custom_lists_${userIdKey}`, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
+      await deleteList(listId);
+      await refreshAccount(user.id);
+    } catch (saveError) {
+      setAccountError(saveError.message);
     }
   };
 
-  const handleToggleMediaInList = (listId, media) => {
-    const updated = customLists.map((list) => {
-      if (String(list.id) === String(listId)) {
-        const exists = list.items?.some((i) => String(i.id) === String(media.id));
-        const newItems = exists
-          ? list.items.filter((i) => String(i.id) !== String(media.id))
-          : [...(list.items || []), media];
-        return { ...list, items: newItems };
-      }
-      return list;
-    });
-    setCustomLists(updated);
+  const handleToggleMediaInList = async (listId, media) => {
+    const list = customLists.find((item) => item.id === listId);
+    const exists = list?.items?.some((item) => item.id === media.id);
     try {
-      localStorage.setItem(`plota_custom_lists_${userIdKey}`, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
+      await setListMovie(listId, media.id, !exists);
+      await refreshAccount(user.id);
+    } catch (saveError) {
+      setAccountError(saveError.message);
     }
   };
 
-  const handleRemoveFromList = (listId, mediaId) => {
-    const updated = customLists.map((list) => {
-      if (String(list.id) === String(listId)) {
-        return {
-          ...list,
-          items: list.items.filter((i) => String(i.id) !== String(mediaId))
-        };
-      }
-      return list;
-    });
-    setCustomLists(updated);
+  const handleRemoveFromList = async (listId, mediaId) => {
     try {
-      localStorage.setItem(`plota_custom_lists_${userIdKey}`, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
+      await setListMovie(listId, mediaId, false);
+      await refreshAccount(user.id);
+    } catch (saveError) {
+      setAccountError(saveError.message);
     }
   };
 
@@ -298,69 +279,49 @@ export function CatalogContent() {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
         const parsed = JSON.parse(event.target?.result);
-        if (parsed.favorites && Array.isArray(parsed.favorites)) {
-          setFavorites(parsed.favorites);
-          localStorage.setItem(`plota_favorites_${userIdKey}`, JSON.stringify(parsed.favorites));
-        }
-        if (parsed.watchlist && Array.isArray(parsed.watchlist)) {
-          setWatchlist(parsed.watchlist);
-          localStorage.setItem(`plota_watchlist_${userIdKey}`, JSON.stringify(parsed.watchlist));
-        }
-        if (parsed.customLists && Array.isArray(parsed.customLists)) {
-          setCustomLists(parsed.customLists);
-          localStorage.setItem(`plota_custom_lists_${userIdKey}`, JSON.stringify(parsed.customLists));
-        }
-        if (Array.isArray(parsed.userReviews)) {
-          const importedReviews = parsed.userReviews
-            .filter((review) => review && review.mediaId && typeof review.text === 'string')
-            .map((review, index) => ({
-              id: review.id || `imported-${Date.now()}-${index}`,
-              mediaId: review.mediaId,
-              mediaTitle: review.mediaTitle || '',
-              mediaPoster: review.mediaPoster || null,
-              mediaDuration: review.mediaDuration || '',
-              mediaSnapshot: review.mediaSnapshot || null,
-              userId: user?.id || user?.name,
-              author: user?.name || 'Користувач',
-              rating: Math.min(10, Math.max(1, Number(review.rating) || 1)),
-              text: review.text,
-              isRewatch: Boolean(review.isRewatch),
-              date: review.date || new Date().toLocaleDateString(),
-            }));
-          setAllGlobalReviews((current) => {
-            const existingIds = new Set(current.map((review) => String(review.id)));
-            return [...importedReviews.filter((review) => !existingIds.has(String(review.id))), ...current];
-          });
-        }
-        alert(t('Дані успішно імпортовано!'));
-      } catch {
-        alert(t('Помилка читання файлу JSON'));
+        const skipped = await importAccountData(user.id, parsed);
+        await Promise.all([refreshAccount(user.id), refreshReviews()]);
+        alert(skipped ? `${t('Дані імпортовано. Пропущено записів без фільму в БД:')} ${skipped}` : t('Дані успішно імпортовано!'));
+      } catch (importError) {
+        setAccountError(importError.message);
       }
     };
     reader.readAsText(file);
   };
 
-  const handleAddReviewGlobal = (newReview) => {
-    setAllGlobalReviews((prev) => [newReview, ...prev]);
+  const handleAddReviewGlobal = async (newReview) => {
+    try {
+      await createReview(newReview, user.id);
+      await refreshReviews();
+      return true;
+    } catch (saveError) {
+      setAccountError(saveError.message);
+      return false;
+    }
   };
 
-  const handleDeleteReviewGlobal = (reviewId) => {
-    setAllGlobalReviews((prev) => prev.filter((r) => String(r.id) !== String(reviewId)));
+  const handleDeleteReviewGlobal = async (reviewId) => {
+    try {
+      await deleteReview(reviewId);
+      await refreshReviews();
+    } catch (saveError) {
+      setAccountError(saveError.message);
+    }
   };
 
   const userReviews = user
     ? allGlobalReviews.filter(
         (r) =>
-          (user.id && String(r.userId) === String(user.id)) ||
-          (user.name && r.author === user.name)
+          user.id && String(r.userId) === String(user.id)
       )
     : [];
 
   return (
     <div className="min-h-screen bg-light-bg dark:bg-dark-bg text-light-textPrimary dark:text-dark-textPrimary font-sans relative overflow-x-hidden">
+      {accountError && <div role="alert" className="fixed bottom-4 right-4 z-[100] max-w-sm bg-red-950 p-4 text-sm text-white shadow-xl">{accountError}<button type="button" className="ml-3 underline" onClick={() => setAccountError('')}>×</button></div>}
       
       {/* Попкорн */}
       {isPopcornEnabled && currentView === 'home' && <PopcornEasterEgg />}
@@ -372,6 +333,7 @@ export function CatalogContent() {
         searchQuery={searchQuery}
         setSearchQuery={(value) => { setSearchQuery(value); setSearchPage(1); }}
         user={user}
+        authReady={authReady}
         onLogout={handleLogout}
         onOpenRoulette={() => setIsRouletteOpen(true)}
         isPopcornEnabled={isPopcornEnabled}

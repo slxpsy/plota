@@ -80,7 +80,7 @@ export const MediaDetailPage = ({
     (r) => String(r.mediaId) === String(media.id)
   );
 
-  const handleSubmitReview = (e) => {
+  const handleSubmitReview = async (e) => {
     e.preventDefault();
     if (!commentText.trim() || !currentUser) return;
 
@@ -103,7 +103,8 @@ export const MediaDetailPage = ({
       })
     };
 
-    onAddReviewGlobal(newReview);
+    const saved = await onAddReviewGlobal(newReview);
+    if (!saved) return;
     setCommentText('');
     setRating(10);
     setHoverRating(0);

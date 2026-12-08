@@ -2,6 +2,10 @@
 
 Run `001_schema.sql`, then `002_tmdb_cast.sql` once each in the Supabase SQL Editor. After importing the starter films, run `003_starter_moods.sql` to add the editorial mood tags. User credentials belong to Supabase Auth; `profiles.id` references `auth.users.id`.
 
+Run `004_auth_profiles.sql` once after the schema. It adds a case-insensitive username index and creates a profile automatically whenever Supabase Auth registers a user. The application uses the existing RLS policies for favorites, watchlist, custom lists and reviews. Never put the database password or a `service_role`/secret key in Vite environment variables.
+
+The winter editorial collection reuses the `moods` and `movie_moods` many-to-many relationship. Import and tag its eight films with `npm run import:winter` in `server/`, or apply `005_winter_collection.sql` after the matching films are present. The script and SQL can be run again without duplicating records.
+
 ```mermaid
 erDiagram
     AUTH_USERS ||--|| PROFILES : owns

@@ -4,24 +4,24 @@ const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
-    // Синхронне зчитування теми до рендеру
     const saved = localStorage.getItem('theme');
-    if (saved) return saved;
+    if (saved === 'dark' || saved === 'light') return saved;
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   });
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+    root.classList.toggle('dark', theme === 'dark');
+    delete root.dataset.palette;
+    for (const property of ['--dark-bg', '--dark-surface', '--dark-border', '--dark-accent', '--dark-accent-hover', '--dark-accent-text']) {
+      root.style.removeProperty(property);
     }
     localStorage.setItem('theme', theme);
+    localStorage.removeItem('plota_palette');
   }, [theme]);
 
   const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setTheme((previous) => (previous === 'dark' ? 'light' : 'dark'));
   };
 
   return (

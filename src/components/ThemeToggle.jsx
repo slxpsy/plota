@@ -9,22 +9,23 @@ export const ThemeToggle = () => {
 
   return (
     <button
+      type="button"
       onClick={toggleTheme}
       aria-label={t('Переключити тему')}
       className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-sans font-bold uppercase tracking-wider
                  bg-light-surface dark:bg-dark-surface
                  border border-light-border dark:border-dark-border
                  text-stone-900 dark:text-stone-100
-                 hover:border-light-accent1 dark:hover:border-dark-accent2 rounded-xs"
+                 hover:border-light-accent dark:hover:border-dark-accent rounded-xs"
     >
       {isDark ? (
         <>
-          <Moon className="w-3.5 h-3.5 text-dark-accent2" />
+          <Moon className="w-3.5 h-3.5 text-dark-accent" />
           <span>Dark</span>
         </>
       ) : (
         <>
-          <Sun className="w-3.5 h-3.5 text-amber-600" />
+          <Sun className="w-3.5 h-3.5 text-light-accent" />
           <span>Light</span>
         </>
       )}

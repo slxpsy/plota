@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react';
 import { 
   CloudRain, 
   Hourglass, 
-  BrainCircuit, 
-  Ghost, 
+  Swords,
+  Scale,
   Sparkles, 
-  Zap, 
+  Shuffle,
   BookOpen, 
   Coffee, 
   Users, 
-  Headphones, 
+  Sprout,
   Eye, 
-  Film,
+  Disc3,
   X 
 } from 'lucide-react';
 import { MediaCard } from './MediaCard';
@@ -30,7 +30,7 @@ const VIBECHECK_TAGS = [
   {
     id: 'morally-grey',
     label: 'Morally Grey Lead',
-    icon: Ghost,
+    icon: Scale,
     matchKeyword: 'нуар',
     descriptionUk: 'Головний герой робить суперечливі вчинки: він не однозначно добрий чи злий.',
     descriptionEn: 'The main character makes questionable choices and is neither clearly good nor evil.'
@@ -46,7 +46,7 @@ const VIBECHECK_TAGS = [
   {
     id: 'mind-games',
     label: 'Mind Games & Duels',
-    icon: BrainCircuit,
+    icon: Swords,
     matchKeyword: 'психологічний',
     descriptionUk: 'Психологічне протистояння, хитрі плани та інтелектуальні двобої.',
     descriptionEn: 'Psychological rivalry, clever plans, and battles of wits.'
@@ -62,7 +62,7 @@ const VIBECHECK_TAGS = [
   {
     id: 'plot-twist',
     label: 'Mindfuck / Plot Twist',
-    icon: Zap,
+    icon: Shuffle,
     matchKeyword: 'трилер',
     descriptionUk: 'Неочікувані сюжетні повороти, які змінюють уявлення про історію.',
     descriptionEn: 'Unexpected twists that change how you see the story.'
@@ -86,7 +86,7 @@ const VIBECHECK_TAGS = [
   {
     id: 'coming-of-age',
     label: 'Indie / Coming-of-Age',
-    icon: Headphones,
+    icon: Sprout,
     matchKeyword: 'мелодрама',
     descriptionUk: 'Особиста історія про дорослішання, пошук себе та зміни.',
     descriptionEn: 'A personal story about growing up, finding yourself, and changing.'
@@ -102,7 +102,7 @@ const VIBECHECK_TAGS = [
   {
     id: 'synthwave-retro',
     label: 'Neon / 80s Retro',
-    icon: Film,
+    icon: Disc3,
     matchKeyword: 'неоновий',
     descriptionUk: 'Неонові кольори, синтезаторна музика й естетика 1980-х.',
     descriptionEn: 'Neon colors, synth music, and a look inspired by the 1980s.'
@@ -143,7 +143,7 @@ export const VibeCheck = ({ allMedia = [], onSelectMedia }) => {
       {/* Заголовок Vibecheck */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-dark-accent" />
+          <Sparkles className="w-4 h-4 text-light-accentInk dark:text-dark-accent" />
           <h2 className="text-sm font-heading font-bold uppercase tracking-wider text-light-textPrimary dark:text-dark-textPrimary">
             Vibecheck <span className="text-xs text-light-textSecondary dark:text-dark-textSecondary font-sans font-normal border-l border-light-border dark:border-dark-border pl-2 ml-1">{t('фільтри під настрій')}</span>
           </h2>
@@ -169,9 +169,10 @@ export const VibeCheck = ({ allMedia = [], onSelectMedia }) => {
           return (
             <div
               key={tag.id}
-              className={`relative inline-flex items-center rounded-xs border text-xs font-sans font-medium transition-colors duration-150 ${
+              data-selected={isSelected}
+              className={`vibe-tag group/vibe relative inline-flex items-center rounded-xs border text-xs font-sans font-medium transition-colors duration-150 ${
                 isSelected
-                  ? 'bg-dark-accent text-slate-950 border-dark-accent font-bold shadow-xs'
+                  ? 'bg-light-tint text-light-accentInk border-light-accentInk/20 font-bold dark:bg-dark-accent dark:text-white dark:border-dark-accent'
                   : 'bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-textSecondary dark:text-dark-textSecondary hover:border-dark-accent/70 hover:bg-dark-accent/5 hover:text-light-textPrimary dark:hover:text-dark-textPrimary'
               }`}
             >
@@ -181,7 +182,7 @@ export const VibeCheck = ({ allMedia = [], onSelectMedia }) => {
                 aria-pressed={isSelected}
                 className="flex items-center gap-1.5 py-1.5 pl-3 pr-1 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-accent"
               >
-                <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-slate-950' : 'text-dark-accent/80'}`} />
+                <Icon aria-hidden="true" className={`w-3.5 h-3.5 transition-colors duration-150 ${isSelected ? 'text-current' : 'text-light-textSecondary dark:text-dark-textSecondary group-hover/vibe:text-light-accentInk dark:group-hover/vibe:text-dark-accent'}`} />
                 <span>{tag.label}</span>
               </button>
               <button
@@ -194,7 +195,7 @@ export const VibeCheck = ({ allMedia = [], onSelectMedia }) => {
                 onFocus={() => setOpenInfoId(tag.id)}
                 onBlur={() => setOpenInfoId(null)}
                 onClick={() => setOpenInfoId(tag.id)}
-                className={`mr-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-accent ${isSelected ? 'bg-slate-950/15 text-slate-950' : 'bg-light-border/70 dark:bg-white/10 text-light-textSecondary dark:text-dark-textSecondary hover:text-dark-accent'}`}
+                className={`mr-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold cursor-help focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-accent ${isSelected ? 'bg-slate-950/15 text-current' : 'bg-light-border/70 dark:bg-white/10 text-light-textSecondary dark:text-dark-textSecondary hover:text-dark-accent'}`}
               >
                 ?
               </button>

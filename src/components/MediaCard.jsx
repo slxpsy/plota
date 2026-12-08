@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Star, Clock, Film } from 'lucide-react';
+import { Star, Film } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 export const SkeletonCard = () => (
@@ -39,7 +39,7 @@ export const MediaCard = ({ media, onClick }) => {
       />
       
       {/* 
-        ЗАДНІЙ ЖОВТИЙ ШАР:
+        ЗАДНІЙ АКЦЕНТНИЙ ШАР:
         Ми суттєво зменшили виліт (з 2.5 до 1) та нахил (з rotate-3 до rotate-1.5),
         щоб він залишався акуратним і не зачіпав сусідні картки в сітці.
       */}
@@ -83,13 +83,6 @@ export const MediaCard = ({ media, onClick }) => {
             </div>
           )}
           
-          {/* Рейтинг */}
-          {media.rating > 0 && (
-            <div className="absolute z-30 top-2 right-2 px-2 py-0.5 rounded-sm bg-black/80 text-dark-imdb text-[11px] font-sans font-bold flex items-center gap-1 shadow-xs">
-              <Star className="w-3 h-3 fill-dark-imdb text-dark-imdb" />
-              <span>{media.rating}</span>
-            </div>
-          )}
         </div>
 
         <div className="mt-2.5 px-0.5">
@@ -98,12 +91,18 @@ export const MediaCard = ({ media, onClick }) => {
               {title}
             </h3>
           </div>
-          <div className="flex items-center justify-between mt-1 text-xs text-light-textSecondary dark:text-dark-textSecondary font-sans font-medium">
+          <div className="mt-1 flex min-h-4 items-center gap-2 whitespace-nowrap text-[11px] font-medium text-light-textSecondary dark:text-dark-textSecondary">
             <span>{media.year}</span>
             {media.duration && (
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                {movieDuration(media.duration)}
+              <span>{movieDuration(media.duration)}</span>
+            )}
+            {media.rating > 0 && (
+              <span
+                className="ml-auto inline-flex items-center gap-1 font-semibold text-light-textPrimary dark:text-dark-textPrimary"
+                aria-label={`${media.ratingSource || 'TMDB'} ${media.rating}`}
+              >
+                <Star aria-hidden="true" className="h-3.5 w-3.5 fill-current text-[#E11D48] dark:text-[#E45B68]" />
+                {media.rating}
               </span>
             )}
           </div>

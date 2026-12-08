@@ -6,6 +6,8 @@ const translations = {
   'Головна': 'Home', 'Каталог': 'Catalog', 'Пошук фільму...': 'Search movies...',
   'Випадковий фільм': 'Random movie', 'Увійти': 'Sign in', 'Вийти': 'Sign out',
   'Популярне в каталозі': 'Popular in the catalog', 'Стрічки з найвищими оцінками глядачів': 'Top-rated movies by viewers',
+  'Новорічна добірка': 'Holiday collection', 'Фільми для зимових вечорів': 'Films for winter evenings',
+  'Затишні історії, пригоди та святковий настрій — обрані редакцією Plota.': 'Cozy stories, adventures, and festive films selected by Plota.',
   'Схожі фільми': 'Similar movies', 'За жанрами, настроями, акторами та роком випуску': 'Based on genres, moods, cast, and release year',
   'Увесь каталог': 'Browse all movies', 'фільтри під настрій': 'mood-based discovery',
   'Скинути Vibecheck': 'Clear Vibecheck', 'Знайдено:': 'Found:', 'Результати Vibecheck для': 'Vibecheck results for',

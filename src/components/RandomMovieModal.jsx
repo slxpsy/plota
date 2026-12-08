@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Dice5, X, ArrowRight, RefreshCw, Star, Clock, Sparkles, SlidersHorizontal, Film } from 'lucide-react';
+import { Dice5, X, ArrowRight, RefreshCw, Star, Clock, Sparkles, SlidersHorizontal } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 const ROULETTE_VIBES = [
@@ -148,7 +148,7 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
                     onClick={() => handleVibeChange(vibe.id)}
                     className={`px-3 py-1.5 text-xs font-sans font-medium rounded-sm border transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-accent ${
                       isSelected
-                        ? 'bg-dark-accent text-slate-950 border-dark-accent font-bold'
+                        ? 'bg-light-tint text-light-accentInk border-light-accentInk/20 font-bold dark:bg-dark-accent dark:text-white dark:border-dark-accent'
                         : 'bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-textSecondary dark:text-dark-textSecondary hover:border-dark-accent/60 hover:text-light-textPrimary dark:hover:text-dark-textPrimary'
                     }`}
                   >
@@ -176,7 +176,7 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
                     onClick={() => handleDurationChange(dur.id)}
                     className={`px-3 py-1.5 text-xs font-sans font-medium rounded-sm border transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-accent ${
                       isSelected
-                        ? 'bg-dark-accent text-slate-950 border-dark-accent font-bold'
+                        ? 'bg-light-tint text-light-accentInk border-light-accentInk/20 font-bold dark:bg-dark-accent dark:text-white dark:border-dark-accent'
                         : 'bg-light-bg dark:bg-dark-bg border-light-border dark:border-dark-border text-light-textSecondary dark:text-dark-textSecondary hover:border-dark-accent/60 hover:text-light-textPrimary dark:hover:text-dark-textPrimary'
                     }`}
                   >
@@ -207,10 +207,6 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
         ) : selectedMovie ? (
           <div className="space-y-3 pt-1">
             <div className={`relative ${selectedMovie.backdrop ? 'aspect-[2.2/1] max-h-[32vh]' : 'aspect-[2/3] max-h-[32vh] max-w-[220px]'} rounded-xs overflow-hidden border border-light-border dark:border-dark-border bg-stone-900 transition-all duration-150 ${isSpinning ? 'opacity-60 scale-98 blur-[1px]' : 'opacity-100 scale-100'}`}>
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center text-stone-300" aria-hidden="true">
-                <Film className="h-8 w-8 text-dark-accent/80" />
-                <span className="font-heading text-sm font-bold">{movieTitle(selectedMovie)}</span>
-              </div>
               <img
                 src={selectedMovie.backdrop || selectedMovie.poster}
                 alt={movieTitle(selectedMovie)}

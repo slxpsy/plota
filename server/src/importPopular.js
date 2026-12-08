@@ -15,7 +15,7 @@ try {
   const existing = await client.query('select tmdb_id from public.movies where tmdb_id is not null');
   const importedIds = new Set(existing.rows.map((row) => Number(row.tmdb_id)));
   let added = 0;
-  for (let page = 1; page <= 5; page++) {
+  for (let page = 1; page <= 10; page++) {
     const list = await tmdb('/discover/movie', {
       language: 'en-US', sort_by: 'vote_count.desc', include_adult: false,
       'vote_count.gte': 1000, 'primary_release_date.lte': new Date().toISOString().slice(0, 10), page,

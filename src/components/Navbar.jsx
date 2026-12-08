@@ -28,6 +28,7 @@ export const Navbar = ({
   searchQuery,
   setSearchQuery,
   user,
+  authReady = true,
   onLogout,
   onOpenRoulette,
 }) => {
@@ -108,7 +109,7 @@ export const Navbar = ({
             <span className="hidden sm:inline">Movie Hunter</span>
           </button>
 
-          {user ? (
+          {!authReady ? <span className="w-20" aria-hidden="true" /> : user ? (
             <div className="flex items-center gap-1.5">
               <button
                 type="button"

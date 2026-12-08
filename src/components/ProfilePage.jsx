@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { 
-  Calendar, 
   Heart, 
   Bookmark, 
   MessageSquare, 
@@ -22,8 +21,8 @@ import { useLanguage } from '../context/LanguageContext';
 const EmptyProfileState = ({ icon: Icon, title, description, actionLabel, onAction }) => {
   const { t } = useLanguage();
   return (
-  <div className="flex min-h-[230px] flex-col items-center justify-center rounded-lg border border-dashed border-light-border dark:border-dark-border bg-light-surface/60 dark:bg-dark-surface/60 px-6 py-9 text-center">
-    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-dark-accent/25 bg-dark-accent/10 text-dark-accent">
+  <div className="flex min-h-[230px] flex-col items-center justify-center bg-light-surface/40 dark:bg-dark-surface/40 px-6 py-9 text-center">
+    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-dark-accent/10 text-dark-accent">
       <Icon className="h-5 w-5" />
     </div>
     <h2 className="font-heading text-base font-bold uppercase tracking-wide text-light-textPrimary dark:text-dark-textPrimary">
@@ -113,66 +112,29 @@ export const ProfilePage = ({
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6 font-sans animate-fadeIn">
       
-      {/* ПАНЕЛЬ ПРОФІЛЮ ТА СТАТИСТИКИ */}
-      <div className="bg-light-surface dark:bg-dark-surface rounded-md border border-light-border dark:border-dark-border p-5 sm:p-6 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-6">
-        
+      {/* Профіль як особиста сторінка кіноколекції. */}
+      <section className="bg-light-surface dark:bg-dark-surface px-5 py-6 sm:px-7 sm:py-8">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-md bg-dark-accent text-slate-950 font-heading font-bold text-2xl flex items-center justify-center shrink-0 shadow-sm select-none">
+          <div className="w-14 h-14 rounded-full bg-dark-accent text-slate-950 font-heading font-bold text-xl flex items-center justify-center shrink-0 select-none">
             {avatarLetter}
           </div>
 
-          <div className="space-y-0.5">
-            <h1 className="text-xl sm:text-2xl font-heading font-bold uppercase tracking-wide text-light-textPrimary dark:text-dark-textPrimary">
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-heading font-bold uppercase text-light-textPrimary dark:text-dark-textPrimary">
               {user.name}
             </h1>
-            <div className="flex items-center gap-1.5 text-xs text-light-textSecondary dark:text-dark-textSecondary font-sans">
-              <Calendar className="w-3.5 h-3.5" />
+            <div className="text-xs text-light-textSecondary dark:text-dark-textSecondary font-sans">
               <span>{t('У Plota з Жовтня 2026')}</span>
             </div>
           </div>
         </div>
-
-        <div className="hidden md:block w-px bg-light-border dark:bg-dark-border self-stretch my-1" />
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 md:gap-8 items-center text-center">
-          <div className="space-y-0.5">
-            <span className="block font-heading font-bold text-lg sm:text-xl text-dark-accent leading-none">
-              {watchTimeFormatted}
-            </span>
-            <span className="block text-[10px] font-sans font-bold uppercase tracking-wider text-light-textSecondary dark:text-dark-textSecondary">
-              {t('ЧАС ОЦІНЕНИХ ФІЛЬМІВ')}
-            </span>
-          </div>
-
-          <div className="space-y-0.5">
-            <span className="block font-heading font-bold text-lg sm:text-xl text-dark-accent leading-none">
-              {userReviews.length}
-            </span>
-            <span className="block text-[10px] font-sans font-bold uppercase tracking-wider text-light-textSecondary dark:text-dark-textSecondary">
-              {t('РЕЦЕНЗІЙ')}
-            </span>
-          </div>
-
-          <div className="space-y-0.5">
-            <span className="block font-heading font-bold text-lg sm:text-xl text-dark-accent leading-none">
-              {watchlistMedia.length}
-            </span>
-            <span className="block text-[10px] font-sans font-bold uppercase tracking-wider text-light-textSecondary dark:text-dark-textSecondary">
-              {t('У ЗБЕРЕЖЕНИХ')}
-            </span>
-          </div>
-
-          <div className="space-y-0.5">
-            <span className="block font-heading font-bold text-lg sm:text-xl text-dark-accent leading-none">
-              {favoriteMedia.length}
-            </span>
-            <span className="block text-[10px] font-sans font-bold uppercase tracking-wider text-light-textSecondary dark:text-dark-textSecondary">
-              {t('В УЛЮБЛЕНИХ')}
-            </span>
-          </div>
+        <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-t border-light-border/70 pt-4 text-xs text-light-textSecondary dark:border-dark-border/70 dark:text-dark-textSecondary sm:text-sm">
+          <span><strong className="font-semibold text-light-textPrimary dark:text-dark-textPrimary">{userReviews.length}</strong> {t('РЕЦЕНЗІЙ').toLowerCase()}</span>
+          <span><strong className="font-semibold text-light-textPrimary dark:text-dark-textPrimary">{favoriteMedia.length}</strong> {t('В УЛЮБЛЕНИХ').toLowerCase()}</span>
+          <span><strong className="font-semibold text-light-textPrimary dark:text-dark-textPrimary">{watchlistMedia.length}</strong> {t('У ЗБЕРЕЖЕНИХ').toLowerCase()}</span>
+          <span>{t('ЧАС ОЦІНЕНИХ ФІЛЬМІВ').toLowerCase()} <strong className="font-semibold text-light-textPrimary dark:text-dark-textPrimary">{watchTimeFormatted}</strong></span>
         </div>
-
-      </div>
+      </section>
 
       {/* Вкладки */}
       <div className="flex items-center gap-2 border-b border-light-border dark:border-dark-border pb-2 text-xs font-sans font-bold uppercase tracking-wider overflow-x-auto no-scrollbar">
@@ -385,10 +347,10 @@ export const ProfilePage = ({
 
           {customLists.length === 0 ? (
             <div className="text-center py-10 bg-light-surface dark:bg-dark-surface rounded-md border border-light-border dark:border-dark-border space-y-2">
-              <p className="text-xs font-bold uppercase text-light-textPrimary dark:text-dark-textPrimary">
+              <h2 className="font-heading text-sm sm:text-base font-bold uppercase text-light-textPrimary dark:text-dark-textPrimary">
                 {t('Немає персональних списків')}
-              </p>
-              <p className="text-[11px] text-light-textSecondary dark:text-dark-textSecondary">
+              </h2>
+              <p className="font-sans text-xs sm:text-sm text-light-textSecondary dark:text-dark-textSecondary">
                 {t('Натисніть кнопку вище, щоб створити добірку (наприклад: "Топ 5 нуару").')}
               </p>
             </div>
@@ -517,12 +479,12 @@ export const ProfilePage = ({
         </div>
       )}
 
-      <details className="group rounded-md border border-light-border dark:border-dark-border bg-light-surface/60 dark:bg-dark-surface/60">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-semibold text-light-textSecondary dark:text-dark-textSecondary marker:hidden [&::-webkit-details-marker]:hidden">
+      <details className="group border-t border-light-border dark:border-dark-border">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-xs font-semibold text-light-textSecondary dark:text-dark-textSecondary marker:hidden [&::-webkit-details-marker]:hidden">
           <span>{t('Резервна копія та дані акаунта')}</span>
           <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180" />
         </summary>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-light-border dark:border-dark-border px-4 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 pt-2">
           <p className="text-xs text-light-textSecondary dark:text-dark-textSecondary">
             {t('Збережіть свої списки та вподобання або перенесіть їх з іншого пристрою.')}
           </p>
@@ -530,12 +492,12 @@ export const ProfilePage = ({
             <button
               type="button"
               onClick={onExportUserData}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-sans font-semibold rounded-xs bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-light-textPrimary dark:text-dark-textPrimary hover:border-dark-accent transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-sans font-semibold rounded-xs bg-light-surface dark:bg-dark-surface text-light-textPrimary dark:text-dark-textPrimary hover:text-dark-accent transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-dark-accent" />
               <span>{t('Експортувати дані')}</span>
             </button>
-            <label className="flex items-center gap-1.5 px-3 py-2 text-xs font-sans font-semibold rounded-xs bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-light-textPrimary dark:text-dark-textPrimary hover:border-dark-accent transition-colors cursor-pointer">
+            <label className="flex items-center gap-1.5 px-3 py-2 text-xs font-sans font-semibold rounded-xs bg-light-surface dark:bg-dark-surface text-light-textPrimary dark:text-dark-textPrimary hover:text-dark-accent transition-colors cursor-pointer">
               <Upload className="w-3.5 h-3.5 text-dark-accent" />
               <span>{t('Імпортувати дані')}</span>
               <input type="file" accept=".json" onChange={onImportUserData} className="hidden" />
