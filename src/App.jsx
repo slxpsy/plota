@@ -6,7 +6,6 @@ import { MediaCard, SkeletonCard } from './components/MediaCard';
 import { MediaDetailPage } from './components/MediaDetailPage';
 import { AuthPage } from './components/AuthPage';
 import { ProfilePage } from './components/ProfilePage';
-import { PopcornEasterEgg } from './components/PopcornEasterEgg';
 import { CustomSelect } from './components/CustomSelect';
 import { RandomMovieModal } from './components/RandomMovieModal';
 import { toMedia, useMediaCatalog } from './hooks/useMediaCatalog';
@@ -27,28 +26,6 @@ export function CatalogContent() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState(false);
   const [isRouletteOpen, setIsRouletteOpen] = useState(false);
-  // Стан анімації попкорну
-  const [isPopcornEnabled, setIsPopcornEnabled] = useState(() => {
-    try {
-      const saved = localStorage.getItem('plota_popcorn');
-      return saved !== null ? JSON.parse(saved) : true;
-    } catch {
-      return true;
-    }
-  });
-
-  const handleTogglePopcorn = () => {
-    setIsPopcornEnabled((prev) => {
-      const updated = !prev;
-      try {
-        localStorage.setItem('plota_popcorn', JSON.stringify(updated));
-      } catch (e) {
-        console.error(e);
-      }
-      return updated;
-    });
-  };
-
   const [selectedGenre, setSelectedGenre] = useState('All');
   const [selectedYear, setSelectedYear] = useState('All');
   const [minRating, setMinRating] = useState(0);
@@ -135,6 +112,7 @@ export function CatalogContent() {
   };
 
   const handleOpenDetail = (media, fromView) => {
+    window.scrollTo(0, 0);
     setPreviousView(fromView || currentView);
     setCurrentView('detail');
     setDetailError(false);
@@ -323,9 +301,6 @@ export function CatalogContent() {
     <div className="min-h-screen bg-light-bg dark:bg-dark-bg text-light-textPrimary dark:text-dark-textPrimary font-sans relative overflow-x-hidden">
       {accountError && <div role="alert" className="fixed bottom-4 right-4 z-[100] max-w-sm bg-red-950 p-4 text-sm text-white shadow-xl">{accountError}<button type="button" className="ml-3 underline" onClick={() => setAccountError('')}>×</button></div>}
       
-      {/* Попкорн */}
-      {isPopcornEnabled && currentView === 'home' && <PopcornEasterEgg />}
-
       {/* Navbar */}
       <Navbar 
         currentView={currentView}
@@ -336,8 +311,6 @@ export function CatalogContent() {
         authReady={authReady}
         onLogout={handleLogout}
         onOpenRoulette={() => setIsRouletteOpen(true)}
-        isPopcornEnabled={isPopcornEnabled}
-        onTogglePopcorn={handleTogglePopcorn}
       />
 
       <main className="w-full relative z-10">
@@ -505,7 +478,6 @@ export function CatalogContent() {
             allMedia={allMovies}
             onSelectRelated={(relatedMovie) => {
               handleOpenDetail(relatedMovie, previousView || 'catalog');
-              window.scrollTo(0, 0);
             }}
             onBack={() => setCurrentView(previousView || 'catalog')}
             backLabel={

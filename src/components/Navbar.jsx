@@ -1,4 +1,5 @@
-import { Search, User, LogOut, Dice5 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Search, User, LogOut, Dice5, Menu, X } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -33,18 +34,115 @@ export const Navbar = ({
   onOpenRoulette,
 }) => {
   const { language, toggleLanguage, t } = useLanguage();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const mobileMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    const closeOnOutsideClick = (event) => {
+      if (!mobileMenuRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+    };
+  }, [menuOpen]);
+
   return (
     <header className="sticky top-0 w-full bg-light-bg/90 dark:bg-dark-bg/90 backdrop-blur-md border-b border-light-border dark:border-dark-border transition-colors duration-200 z-40">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div ref={mobileMenuRef} className="relative mx-auto max-w-6xl px-4 sm:px-6 md:hidden">
+        <div className="flex h-14 items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => { setCurrentView('home'); setMenuOpen(false); }}
+            className="group shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-accent"
+            aria-label="Plota — головна"
+          >
+            <PlotaLogo />
+          </button>
+          <nav className="flex items-center gap-3 text-xs font-semibold" aria-label={language === 'uk' ? 'Основна навігація' : 'Main navigation'}>
+            {['home', 'catalog'].map((view) => (
+              <button
+                key={view}
+                type="button"
+                onClick={() => { setCurrentView(view); setMenuOpen(false); }}
+                className={`border-b-2 pb-1 pt-1 transition-colors ${currentView === view
+                  ? 'border-yellow-400 text-light-textPrimary dark:text-dark-textPrimary'
+                  : 'border-transparent text-light-textSecondary dark:text-dark-textSecondary'}`}
+              >
+                {t(view === 'home' ? 'Головна' : 'Каталог')}
+              </button>
+            ))}
+          </nav>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label={language === 'uk' ? 'Меню' : 'Menu'}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            className="relative z-50 flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-light-border bg-light-surface text-light-textPrimary dark:border-dark-border dark:bg-dark-surface dark:text-dark-textPrimary"
+          >
+            {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
+
+        {menuOpen && (
+          <div id="mobile-menu" className="absolute right-4 top-14 z-50 w-60 max-w-[calc(100vw-2rem)] rounded-md border border-light-border bg-light-surface p-2 shadow-xl dark:border-dark-border dark:bg-dark-surface sm:right-6">
+              <button
+                type="button"
+                onClick={() => { onOpenRoulette(); setMenuOpen(false); }}
+                className="w-full rounded-sm px-3 py-2.5 text-left text-sm font-semibold hover:bg-light-bg dark:hover:bg-dark-bg"
+              >
+                Movie Hunter
+              </button>
+              {authReady && (
+                <button
+                  type="button"
+                  onClick={() => { setCurrentView(user ? 'profile' : 'login'); setMenuOpen(false); }}
+                  className="w-full rounded-sm px-3 py-2.5 text-left text-sm font-semibold hover:bg-light-bg dark:hover:bg-dark-bg"
+                >
+                  {user ? user.name : t('Увійти')}
+                </button>
+              )}
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => { onLogout(); setMenuOpen(false); }}
+                  className="w-full rounded-sm px-3 py-2.5 text-left text-sm hover:bg-light-bg dark:hover:bg-dark-bg"
+                >
+                  {t('Вийти')}
+                </button>
+              )}
+              <div className="mt-1 flex items-center justify-between gap-2 border-t border-light-border px-3 pt-3 pb-1 dark:border-dark-border">
+                <ThemeToggle />
+                <button
+                  type="button"
+                  onClick={() => { toggleLanguage(); setMenuOpen(false); }}
+                  aria-label={language === 'uk' ? 'Switch language to English' : 'Змінити мову на українську'}
+                  className="min-w-10 rounded-xs border border-light-border bg-light-bg px-2.5 py-1.5 text-xs font-bold dark:border-dark-border dark:bg-dark-bg"
+                >
+                  {language === 'uk' ? 'EN' : 'УК'}
+                </button>
+              </div>
+          </div>
+        )}
+      </div>
+
+      <div className="max-w-6xl mx-auto hidden h-16 items-center justify-between gap-4 px-6 md:flex">
         <button
           type="button"
           onClick={() => setCurrentView('home')}
-          className="flex items-center cursor-pointer group focus:outline-none"
+          className="flex shrink-0 items-center cursor-pointer group focus:outline-none"
         >
           <PlotaLogo />
         </button>
 
-        <nav className="flex items-center gap-6 text-sm font-medium">
+        <nav className="flex shrink-0 items-center gap-6 text-sm font-medium">
           <button
             type="button"
             onClick={() => setCurrentView('home')}

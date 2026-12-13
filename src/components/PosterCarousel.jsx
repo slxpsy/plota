@@ -5,52 +5,17 @@ import { useLanguage } from '../context/LanguageContext';
 
 const FEATURED_SLIDES = [
   {
-    id: 'featured-1',
-    title: 'Той, хто біжить по лезу 2049',
-    originalTitle: 'Blade Runner 2049',
-    year: 2017,
-    duration: '164 хв',
-    rating: 8.0,
-    tag: 'Вибір редакції',
-    synopsis:
-      'Офіцер поліції Лос-Анджелеса Кей розкриває давню таємницю, здатну занурити залишки суспільства в хаос, і вирушає на пошуки зниклого Ріка Декарда.',
-    backdrop:
-      'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=1800&auto=format&fit=crop',
-    poster:
-      'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=600&auto=format&fit=crop',
-    trailerUrl: 'https://www.youtube.com/embed/gCcx85zbxz4?autoplay=1',
+    tmdbId: 807,
+    tagUk: 'Культовий трилер',
+    tagEn: 'Cult thriller',
+    backdrop: 'https://image.tmdb.org/t/p/w1280/iwgl8zlrrfvfWp9k9Paj8lvFEvS.jpg',
   },
+  { tmdbId: 153, tagUk: 'Атмосферна історія', tagEn: 'Atmospheric story' },
   {
-    id: 'featured-2',
-    title: 'Інтерстеллар',
-    originalTitle: 'Interstellar',
-    year: 2014,
-    duration: '169 хв',
-    rating: 8.7,
-    tag: 'Класика фантастики',
-    synopsis:
-      'Коли посуха та пилові бурі роблять Землю непридатною для життя, команда дослідників вирушає крізь червоточину в пошуках нового дому для людства.',
-    backdrop:
-      'https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1800&auto=format&fit=crop',
-    poster:
-      'https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=600&auto=format&fit=crop',
-    trailerUrl: 'https://www.youtube.com/embed/zSWdZVtXT7E?autoplay=1',
-  },
-  {
-    id: 'featured-3',
-    title: 'Дюна: Частина друга',
-    originalTitle: 'Dune: Part Two',
-    year: 2024,
-    duration: '166 хв',
-    rating: 8.6,
-    tag: 'Прем’єра сезону',
-    synopsis:
-      'Пол Атрід об’єднується з фременами та Чані, щоб помститися змовникам, які знищили його родину, і зробити вибір між коханням і долею всесвіту.',
-    backdrop:
-      'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?q=80&w=1800&auto=format&fit=crop',
-    poster:
-      'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?q=80&w=600&auto=format&fit=crop',
-    trailerUrl: 'https://www.youtube.com/embed/Way9Dexny3w?autoplay=1',
+    tmdbId: 244786,
+    tagUk: 'Музична драма',
+    tagEn: 'Music drama',
+    backdrop: 'https://image.tmdb.org/t/p/w1280/bF8eIIIJJoMZf2mFibAejqEGQcX.jpg',
   },
 ];
 
@@ -60,7 +25,7 @@ export const PosterCarousel = ({
   onToggleWatchlist,
   onSelectMedia,
 }) => {
-  const { t, movieTitle, movieSynopsis, movieDuration } = useLanguage();
+  const { t, language, movieTitle, movieSynopsis, movieDuration } = useLanguage();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [activeTrailer, setActiveTrailer] = useState(null);
   const [transitioningIndex, setTransitioningIndex] = useState(null);
@@ -68,15 +33,15 @@ export const PosterCarousel = ({
   const slides = useMemo(
     () =>
       FEATURED_SLIDES.map((featured) => {
-        const media = allMedia.find(
-          (item) =>
-            item.originalTitle?.toLowerCase() === featured.originalTitle.toLowerCase() ||
-            item.title?.toLowerCase() === featured.title.toLowerCase()
-        );
+        const media = allMedia.find((item) => Number(item.tmdbId) === featured.tmdbId);
 
-        return media ? { ...media, tag: featured.tag } : null;
+        return media ? {
+          ...media,
+          backdrop: featured.backdrop || media.backdrop,
+          tag: language === 'en' ? featured.tagEn : featured.tagUk,
+        } : null;
       }).filter(Boolean),
-    [allMedia]
+    [allMedia, language]
   );
 
   const currentSlide = slides[currentIndex] || slides[0];
@@ -103,20 +68,54 @@ export const PosterCarousel = ({
     <section className="relative isolate w-full overflow-hidden bg-[#090909] text-white">
       <div
         key={currentSlide.id}
-        className={`absolute inset-0 bg-cover bg-center opacity-90 ${transitioningIndex === currentIndex ? 'carousel-backdrop-enter' : ''}`}
+        className={`absolute inset-0 hidden bg-cover bg-center md:block ${Number(currentSlide.tmdbId) === 807 ? 'opacity-100' : 'opacity-90'} ${transitioningIndex === currentIndex ? 'carousel-backdrop-enter' : ''}`}
         style={{ backgroundImage: currentSlide.backdrop ? `url("${currentSlide.backdrop}")` : undefined }}
         aria-hidden="true"
       />
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(5,5,7,0.94)_0%,rgba(5,5,7,0.78)_35%,rgba(5,5,7,0.26)_75%,rgba(5,5,7,0.12)_100%)]" aria-hidden="true" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15" aria-hidden="true" />
+      <div
+        className={`absolute inset-0 hidden md:block ${Number(currentSlide.tmdbId) === 807
+          ? 'bg-[linear-gradient(90deg,rgba(5,5,7,0.72)_0%,rgba(5,5,7,0.6)_35%,rgba(5,5,7,0.22)_75%,rgba(5,5,7,0.1)_100%)]'
+          : 'bg-[linear-gradient(90deg,rgba(5,5,7,0.94)_0%,rgba(5,5,7,0.78)_35%,rgba(5,5,7,0.26)_75%,rgba(5,5,7,0.12)_100%)]'}`}
+        aria-hidden="true"
+      />
+      <div className="absolute inset-0 hidden bg-gradient-to-t from-black/75 via-transparent to-black/15 md:block" aria-hidden="true" />
 
-      <div className="relative mx-auto flex min-h-[calc(100svh-4rem)] max-w-6xl flex-col justify-center px-4 pb-24 pt-16 sm:px-6 md:pb-28 md:pt-20">
+      <div className="relative h-44 overflow-hidden md:hidden" aria-hidden="true">
+        <img
+          key={currentSlide.id}
+          src={currentSlide.backdrop || currentSlide.poster}
+          alt=""
+          className="h-full w-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#090909] via-black/10 to-transparent" />
+      </div>
+
+      <div className="relative mx-auto max-w-6xl px-4 pb-4 sm:px-6 md:flex md:min-h-[calc(100svh-4rem)] md:flex-col md:justify-center md:pb-28 md:pt-20">
         <div
           key={currentSlide.id}
           className={`${transitioningIndex === currentIndex ? 'carousel-slide-enter' : ''}`}
         >
-          <div className="max-w-[760px] space-y-5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-zinc-200 sm:text-sm">
+          <div className="max-w-[760px] space-y-4 md:space-y-5">
+            <div className="relative -mt-14 flex items-end gap-4 md:hidden">
+              <img
+                src={currentSlide.poster || currentSlide.backdrop}
+                alt=""
+                className="h-36 w-24 shrink-0 rounded-sm border border-white/20 bg-zinc-900 object-cover shadow-xl"
+              />
+              <div className="min-w-0 pb-1">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-zinc-300">{t(currentSlide.tag)}</p>
+                <h1 className="break-words text-lg font-extrabold leading-tight text-white sm:text-2xl">
+                  {movieTitle(currentSlide)}
+                </h1>
+                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-zinc-300">
+                  {Number(currentSlide.rating) > 0 && <span className="font-semibold text-white">★ {currentSlide.ratingSource} {Number(currentSlide.rating).toFixed(1)}</span>}
+                  <span>{currentSlide.year}</span>
+                  <span>{movieDuration(currentSlide.duration)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="hidden flex-wrap items-center gap-x-3 gap-y-2 text-xs text-zinc-200 sm:text-sm md:flex">
               <span className="border-l-2 border-yellow-400 pl-3 font-bold uppercase tracking-[0.12em] text-white">
                 {t(currentSlide.tag)}
               </span>
@@ -129,7 +128,7 @@ export const PosterCarousel = ({
               <span>{movieDuration(currentSlide.duration)}</span>
             </div>
 
-            <div>
+            <div className="hidden md:block">
               <p className="mb-2 text-xs font-medium tracking-wide text-zinc-300 sm:text-sm">
                 {currentSlide.genres?.slice(0, 2).map((genre) => t(genre)).join(' · ') || t(currentSlide.tag)}
               </p>
@@ -138,7 +137,7 @@ export const PosterCarousel = ({
               </h1>
             </div>
 
-            <p className="max-w-2xl text-sm leading-relaxed text-zinc-100 sm:text-base sm:leading-7 line-clamp-3">
+            <p className="max-w-2xl text-sm leading-relaxed text-zinc-100 line-clamp-4 sm:text-base sm:leading-7 md:line-clamp-3">
               {movieSynopsis(currentSlide)}
             </p>
 
@@ -181,7 +180,7 @@ export const PosterCarousel = ({
 
         </div>
 
-        <div className="absolute inset-x-0 bottom-0">
+        <div className="mt-5 border-t border-white/15 md:absolute md:inset-x-0 md:bottom-0 md:mt-0 md:border-0">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 sm:py-5">
             <div className="flex items-center gap-2" aria-label={`${t('Слайд')} ${currentIndex + 1} ${t('із')} ${slides.length}`}>
               {slides.map((slide, index) => (

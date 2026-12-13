@@ -3,7 +3,7 @@ import { Dice5, X, ArrowRight, RefreshCw, Star, Clock, Sparkles, SlidersHorizont
 import { useLanguage } from '../context/LanguageContext';
 
 const ROULETTE_VIBES = [
-  { id: 'all', label: 'Усі вайби', kw: '' },
+  { id: 'all', label: 'Усі настрої', kw: '' },
   { id: 'rainy', label: 'Rainy Night / Lo-Fi', kw: 'дощ', moodCode: 'rainy-lofi' },
   { id: 'noir', label: 'Morally Grey / Нуар', kw: 'нуар', moodCode: 'morally-grey' },
   { id: 'drama', label: 'Slow Burn', kw: 'драма', moodCode: 'slow-burn' },
@@ -62,6 +62,10 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
     if (!Array.isArray(mediaList) || mediaList.length === 0) return [];
     
     return mediaList.filter((item) => {
+      const mins = parseDurationInMinutes(item?.duration);
+      // Movie Hunter пропонує лише повнометражні фільми з оцінкою TMDB.
+      if (mins < 60 || !Number.isFinite(Number(item?.rating)) || Number(item.rating) <= 0) return false;
+
       // 1. Фільтр вайбу
       const activeVibe = ROULETTE_VIBES.find((v) => v.id === selectedVibe);
       let matchesVibe = true;
@@ -69,7 +73,6 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
 
       // 2. Фільтр тривалості
       let matchesDuration = true;
-      const mins = parseDurationInMinutes(item?.duration);
       if (selectedDuration === 'short') matchesDuration = mins > 0 && mins < 90;
       else if (selectedDuration === 'medium') matchesDuration = mins >= 90 && mins <= 120;
       else if (selectedDuration === 'long') matchesDuration = mins > 120;
