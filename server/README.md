@@ -3,7 +3,7 @@
 Express server for the movie catalog. PostgreSQL schema: `../database/001_schema.sql` and `../database/002_tmdb_cast.sql`.
 
 1. Install Node.js, then run `npm install` in this directory.
-2. Copy `.env.example` to `.env` and replace `DATABASE_URL` with the Supabase connection string. Keep `.env` private. If direct connection is unavailable on your network, use the Session pooler connection string from Supabase Connect.
+2. Copy `.env.example` to `.env`, set `DATABASE_URL` to the Supabase connection string, and set `TMDB_READ_ACCESS_TOKEN` to your TMDB API Read Access Token. Both values are required when the server starts. Keep `.env` private. If direct connection is unavailable on your network, use the Session pooler connection string from Supabase Connect.
    The bundled `supabase-ca.crt` is Supabase's public root CA; the server verifies the TLS certificate and hostname when connecting to the pooler.
 3. Run `npm run dev`.
 4. Open `http://localhost:3001/api/docs` for Swagger UI, or `/api/openapi.json` for the OpenAPI document.
