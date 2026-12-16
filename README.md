@@ -1,20 +1,94 @@
-# Plota client
+# Plota
 
-React and Vite client for the Plota movie catalog coursework.
+Plota — навчальний вебзастосунок для пошуку фільмів, перегляду їхніх даних і створення особистих кінодобірок. Проєкт виконано як курсову роботу з дисципліни «Бази даних»; сайт призначений для локальної демонстрації.
 
-## Run locally
+- **Тема:** «Розробка інформаційної системи каталогізації медіаконтенту»
+- **Автор:** Сисак Ілля Федорович, група ФЕП-22
+- **Науковий керівник:** асистент Марчук Юрій Богданович
 
-1. Install Node.js and run `npm install` in this directory.
-2. Configure and start the API as described in [`server/README.md`](server/README.md).
-3. Copy `.env.example` to `.env.local`, set the Supabase project URL and **publishable** key, and follow [`AUTH_SETUP.md`](AUTH_SETUP.md). Never put a database password or secret key in Vite variables.
-4. Run `npm run dev` and open the URL printed by Vite. Vite forwards `/api` to the API on port 3001.
+## Що можна зробити в Plota
 
-The catalog reads PostgreSQL movies through the Express API. Search uses TMDB through the server, and opening a search result saves its full details and cast to PostgreSQL. Supabase Auth handles sign-in; the browser reads and writes user data through Supabase with row-level security. The home page shows top-rated movies and a winter editorial collection. Mood tags for the starter set are in [`database/003_starter_moods.sql`](database/003_starter_moods.sql); the winter selection is in [`database/005_winter_collection.sql`](database/005_winter_collection.sql). New movies do not automatically receive editorial mood tags.
+- Переглядати локальний каталог фільмів із фільтрами за жанром, роком і рейтингом, сортуванням та пагінацією.
+- Шукати фільми за назвою через TMDB. Після відкриття результату сервер завантажує повні дані й зберігає фільм у PostgreSQL без дублювання його TMDB ID.
+- Переглядати описи двома мовами, постери, трейлери, акторський склад, схожі фільми й зимову добірку.
+- Користуватися VibeCheck і Movie Hunter. Теги настрою призначено вибраним фільмам редакційно; TMDB їх не надає. Movie Hunter добирає фільм із відповідним настроєм і тривалістю без негайного повторення вже показаних варіантів.
+- Реєструватися через Supabase Auth, зберігати обране й список перегляду, створювати власні добірки та писати рецензії. Доступ до особистих записів обмежено політиками RLS у базі даних.
+- Перемикати мову інтерфейсу та світлу/темну тему.
 
-## Demo
+## Технології та дані
 
-[Watch the 1 min 55 sec demonstration](docs/demo.mp4). It shows catalog filtering, TMDB search, Movie Hunter, the user profile and the database schema.
+Клієнт написано на **React і JavaScript** та зібрано через **Vite**. **Express** обробляє запити каталогу, працює з PostgreSQL через `pg` і звертається до **TMDB API**. База даних розміщена в **Supabase**; **Supabase Auth** керує входом, а RLS перевіряє доступ до користувацьких таблиць. Паролі не зберігаються у таблиці `profiles` або в коді проєкту.
 
-The database schema and ER diagram are in [`database/README.md`](database/README.md). The API documentation is available at `/api/docs` when the server runs.
+Звичайний каталог читає фільми, вже імпортовані в `public.movies`. Глобальний пошук може знайти фільм поза цим набором через TMDB. Відкриття такого результату додає його до локальної бази. Нові фільми не отримують редакційні теги настрою автоматично.
 
-Do not commit `server/.env` or database passwords.
+## Де шукати основний код
+
+| Шлях | Призначення |
+| --- | --- |
+| `src/App.jsx` | Навігація між сторінками та стан інтерфейсу |
+| `src/hooks/useMediaCatalog.js` | Завантаження каталогу й результатів пошуку |
+| `src/components/` | Картки, сторінка фільму, профіль, VibeCheck і Movie Hunter |
+| `src/lib/supabase.js`, `src/lib/accountStore.js` | Підключення Supabase і запити до особистих даних |
+| `server/src/index.js` | Маршрути Express API |
+| `server/src/importTmdb.js` | Імпорт деталей фільму, жанрів та акторів |
+| `database/` | SQL-схема, політики доступу й редакційні добірки |
+| `server/openapi.json` | Опис HTTP API |
+
+Повні зв'язки таблиць показано в [`database/README.md`](database/README.md). Серверні параметри та імпорт описано також у [`server/README.md`](server/README.md).
+
+## Запуск на своєму комп'ютері
+
+Потрібні Node.js із npm, проєкт Supabase та TMDB API Read Access Token. Код можна завантажити ZIP-архівом або клонувати:
+
+```bash
+git clone https://github.com/slxpsy/plota.git
+cd plota
+```
+
+1. У Supabase SQL Editor виконайте `database/001_schema.sql`, потім `database/002_tmdb_cast.sql` і `database/004_auth_profiles.sql`. Файли `003`, `005` і `006` містять редакційні дані; їх застосовують після імпорту відповідних фільмів. Послідовність докладніше наведено в [`database/README.md`](database/README.md).
+2. У каталозі `server/` скопіюйте `.env.example` до `.env`. Заповніть `DATABASE_URL` і `TMDB_READ_ACCESS_TOKEN`. Типові `PORT=3001` і `CLIENT_ORIGIN=http://localhost:5173` можна залишити. У першому терміналі запустіть сервер:
+
+   ```bash
+   cd server
+   npm install
+   npm run dev
+   ```
+
+3. У корені проєкту скопіюйте `.env.example` до `.env.local`. Заповніть `VITE_SUPABASE_URL` і `VITE_SUPABASE_PUBLISHABLE_KEY` публічним ключем свого проєкту Supabase. У другому терміналі запустіть клієнт:
+
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+   Vite покаже локальну адресу сайту. Запити `/api` він передає серверу на порту 3001. Налаштування реєстрації описано в [`AUTH_SETUP.md`](AUTH_SETUP.md).
+
+4. Щоб наповнити порожню базу, у каталозі `server/` виконайте `npm run import:movies` для початкових фільмів. Після цього застосуйте `database/003_starter_moods.sql`. За потреби додайте ширший набір через `npm run import:popular`, зимову добірку через `npm run import:winter`, а після імпорту — `database/006_editorial_moods.sql`. Повторний імпорт не має створювати копій тих самих фільмів.
+
+Файли `server/.env` і `.env.local` містять локальні параметри та **не повинні потрапляти в репозиторій**. У клієнтські змінні Vite не можна записувати пароль БД, TMDB-токен або секретний ключ Supabase.
+
+## Перевірка та API
+
+- `GET http://localhost:3001/api/health` — перевірка з'єднання Express із PostgreSQL. Успішна відповідь: `{"status":"ok"}`.
+- `GET /api/movies?page=1&limit=24` — сторінка локального каталогу; доступні також фільтри `genre`, `minRating`, `year` і `sort`.
+- `GET /api/movies/:id` — детальна картка локального фільму.
+- `GET /api/search?query=Interstellar` — пошук у TMDB через сервер.
+- `POST /api/movies/tmdb/:id` — імпорт повних даних знайденого фільму до PostgreSQL.
+
+Повний опис маршрутів відкривається на [`/api/docs`](http://localhost:3001/api/docs). Вхід користувача виконується через Supabase Auth, тому маршруту `POST /api/auth/login` у цьому Express API немає.
+
+Після запуску відкрийте каталог, застосуйте фільтр і відкрийте картку фільму. Для перевірки особистих даних увійдіть в акаунт, додайте фільм до обраного та оновіть сторінку. VibeCheck показує фільми з призначеним настроєм; Movie Hunter додатково враховує тривалість.
+
+## Якщо щось не запускається
+
+| Ознака | Що перевірити |
+| --- | --- |
+| `/api/health` повертає 503 | `DATABASE_URL`, доступність Supabase і параметри TLS |
+| `EADDRINUSE` для порту 3001 | Чи не запущено вже іншу копію сервера на цьому порту |
+| Каталог порожній | Чи виконано імпорт і чи є записи в `public.movies` |
+| Не працює вхід | Клієнтські змінні Supabase та налаштування Email provider; див. `AUTH_SETUP.md` |
+| Фільм не з'являється у VibeCheck | Чи призначено йому редакційний тег у `movie_moods` |
+
+## Демонстрація
+
+[Відео роботи Plota (1 хв 55 с)](docs/demo.mp4) показує каталог, пошук, Movie Hunter, профіль і схему бази даних. Проєкт не розгорнуто як публічний сайт; для відтворення потрібні власні параметри Supabase і TMDB.
