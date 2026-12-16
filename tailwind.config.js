@@ -10,7 +10,7 @@ export default {
       fontFamily: {
         heading: ['Oswald', 'sans-serif'],
         sans: ['Inter', 'sans-serif'],
-        mono: ['Inter', 'sans-serif'], // Перевизначення для повного вилучення monospace
+        mono: ['Inter', 'sans-serif'],
       },
       colors: {
         yellow: {

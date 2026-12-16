@@ -17,7 +17,6 @@ import {
 import { MediaCard } from './MediaCard';
 import { useLanguage } from '../context/LanguageContext';
 
-// Розширений список вайбчеків та тропів
 const VIBECHECK_TAGS = [
   {
     id: 'rainy-lofi',
@@ -140,7 +139,6 @@ export const VibeCheck = ({ allMedia = [], onSelectMedia }) => {
   return (
     <section className="bg-light-surface dark:bg-dark-surface p-4 sm:p-5 rounded-md border border-light-border dark:border-dark-border space-y-4 shadow-xs">
       
-      {/* Заголовок Vibecheck */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-light-accentInk dark:text-dark-accent" />
@@ -160,7 +158,6 @@ export const VibeCheck = ({ allMedia = [], onSelectMedia }) => {
         )}
       </div>
 
-      {/* Розширений масив чипсів/тегів */}
       <div className="flex flex-wrap gap-2">
         {VIBECHECK_TAGS.map((tag) => {
           const Icon = tag.icon;
@@ -213,7 +210,6 @@ export const VibeCheck = ({ allMedia = [], onSelectMedia }) => {
         })}
       </div>
 
-      {/* Результат Vibecheck */}
       {selectedTag && (
         <div className="pt-3 border-t border-light-border dark:border-dark-border space-y-3">
           <div className="flex items-center justify-between text-xs font-sans text-light-textSecondary dark:text-dark-textSecondary">

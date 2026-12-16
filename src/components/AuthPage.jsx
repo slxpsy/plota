@@ -8,11 +8,10 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
   const { t } = useLanguage();
   const [isRegister, setIsRegister] = useState(false);
   
-  // Поля форми
-  const [loginInput, setLoginInput] = useState(''); // Для логіну: email або username
-  const [username, setUsername] = useState('');     // Для реєстрації: нікнейм
-  const [email, setEmail] = useState('');           // Для реєстрації: пошта
-  const [password, setPassword] = useState('');     // Пароль
+  const [loginInput, setLoginInput] = useState('');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -78,7 +77,6 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
     <div className="max-w-md mx-auto px-4 py-12 font-sans animate-fadeIn">
       <div className="bg-light-surface dark:bg-dark-surface p-6 sm:p-8 rounded-md border border-light-border dark:border-dark-border shadow-xl space-y-6">
         
-        {/* Заголовок */}
         <div className="text-center space-y-2">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xs bg-dark-accent text-slate-950 font-bold mb-1">
             <Film className="w-6 h-6" />
@@ -93,7 +91,6 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
           </p>
         </div>
 
-        {/* Повідомлення про помилку */}
         {error && (
           <div className="p-3 bg-red-900/20 border border-red-800 text-red-400 text-xs font-sans flex items-center gap-2 rounded-xs">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -101,11 +98,9 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
           </div>
         )}
 
-        {/* Форма */}
         <form onSubmit={handleAuthSubmit} className="space-y-4">
           {isRegister ? (
             <>
-              {/* Нікнейм */}
               <div className="space-y-1">
                 <label className="text-[11px] font-sans font-bold uppercase tracking-wider text-light-textSecondary dark:text-dark-textSecondary">
                   {t('Нікнейм (унікальний)')}
@@ -123,7 +118,6 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
                 </div>
               </div>
 
-              {/* Email */}
               <div className="space-y-1">
                 <label className="text-[11px] font-sans font-bold uppercase tracking-wider text-light-textSecondary dark:text-dark-textSecondary">
                   Email
@@ -142,7 +136,6 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
               </div>
             </>
           ) : (
-            /* Вхід через email */
             <div className="space-y-1">
               <label className="text-[11px] font-sans font-bold uppercase tracking-wider text-light-textSecondary dark:text-dark-textSecondary">
                 Email
@@ -161,7 +154,6 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
             </div>
           )}
 
-          {/* Пароль */}
           <div className="space-y-1">
             <label className="text-[11px] font-sans font-bold uppercase tracking-wider text-light-textSecondary dark:text-dark-textSecondary">
               {t('Пароль')}
@@ -179,7 +171,6 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
             </div>
           </div>
 
-          {/* Кнопка відправки */}
           <button
             type="submit"
             disabled={submitting}
@@ -190,7 +181,6 @@ export const AuthPage = ({ onLoginSuccess, onCancel }) => {
           </button>
         </form>
 
-        {/* Перемикач Реєстрація / Вхід */}
         <div className="pt-2 border-t border-light-border dark:border-dark-border text-center flex flex-col items-center gap-2">
           <button
             type="button"

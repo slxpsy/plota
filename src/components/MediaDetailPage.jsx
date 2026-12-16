@@ -45,7 +45,6 @@ export const MediaDetailPage = ({
   const [showListMenu, setShowListMenu] = useState(false);
   const [expandedCastFor, setExpandedCastFor] = useState(null);
 
-  // Ліміт відображення відгуків
   const [visibleCount, setVisibleCount] = useState(10);
 
   const relatedMovies = useMemo(() => {
@@ -116,7 +115,6 @@ export const MediaDetailPage = ({
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-4 py-6 font-sans animate-fadeIn sm:px-6">
       
-      {/* Кнопка Назад */}
       <button
         type="button"
         onClick={onBack}
@@ -126,10 +124,8 @@ export const MediaDetailPage = ({
         <span>{backLabel}</span>
       </button>
 
-      {/* Фільм і рецензії утворюють одну сторінку без окремих великих карток. */}
       <section className="grid grid-cols-1 gap-6 border-b border-light-border pb-8 dark:border-dark-border md:grid-cols-[260px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
         
-        {/* Постер */}
         <div className="relative aspect-[2/3] w-full max-w-[280px] justify-self-center overflow-hidden rounded-xs border border-light-border bg-stone-900 dark:border-dark-border md:justify-self-start">
           <div className="absolute inset-0 z-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-stone-800 to-stone-950 p-4 text-center text-stone-300" aria-hidden="true">
             <Film className="h-8 w-8 text-dark-accent/80" />
@@ -143,7 +139,6 @@ export const MediaDetailPage = ({
           />
         </div>
 
-        {/* Інформація */}
         <div className="flex min-w-0 flex-col justify-center space-y-4">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-border dark:border-dark-border pb-3">
@@ -159,7 +154,6 @@ export const MediaDetailPage = ({
               </div>
 
               <div className="flex items-center gap-2 relative">
-                {/* Улюблене */}
                 <button
                   type="button"
                   onClick={() => onToggleFavorite(media)}
@@ -173,7 +167,6 @@ export const MediaDetailPage = ({
                   <Heart className={`w-4 h-4 ${isFavorite ? 'fill-rose-500' : ''}`} />
                 </button>
 
-                {/* Збережене */}
                 <button
                   type="button"
                   onClick={() => onToggleWatchlist(media)}
@@ -187,7 +180,6 @@ export const MediaDetailPage = ({
                   <Bookmark className={`w-4 h-4 ${isWatchlist ? 'fill-dark-accent' : ''}`} />
                 </button>
 
-                {/* Додати до персонального списку */}
                 {currentUser && onToggleMediaInList && (
                   <div className="relative">
                     <button
@@ -264,7 +256,6 @@ export const MediaDetailPage = ({
               {movieSynopsis(media)}
             </p>
 
-            {/* СЕКЦІЯ КАСТУ (АКТОРСЬКИЙ СКЛАД) */}
             {media.cast?.length > 0 && (
               <div className="pt-3 border-t border-light-border dark:border-dark-border space-y-2">
                 <div className="flex items-center gap-1.5 text-xs font-sans font-bold uppercase tracking-wider text-light-textPrimary dark:text-dark-textPrimary">
@@ -343,7 +334,6 @@ export const MediaDetailPage = ({
         </section>
       )}
 
-      {/* Секція рецензій */}
       <section className={`space-y-4 ${relatedMovies.length > 0 ? 'border-t border-light-border pt-6 dark:border-dark-border' : ''}`}>
         
         <div className="flex items-start justify-between gap-4 border-b border-light-border pb-3 dark:border-dark-border">
@@ -373,7 +363,6 @@ export const MediaDetailPage = ({
                 {t('Залишити свій відгук як')} <span className="text-dark-accent">{currentUser.name}</span>
               </span>
 
-              {/* Зірочки оцінки */}
               <div className="flex items-center gap-2">
                 <span className="text-xs font-sans text-light-textSecondary dark:text-dark-textSecondary font-medium">
                   {t('Оцінка:')}
@@ -421,7 +410,6 @@ export const MediaDetailPage = ({
               className="w-full p-2.5 text-xs font-sans bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xs text-light-textPrimary dark:text-dark-textPrimary focus:outline-none focus:border-dark-accent transition-colors resize-none"
             />
 
-            {/* Кастомний чип Rewatch + Надіслати */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               
               <button
@@ -475,7 +463,6 @@ export const MediaDetailPage = ({
           </div>
         )}
 
-        {/* Список опублікованих відгуків з пагінацією */}
         {movieReviews.length > 0 && (
           <div className="space-y-3">
               {movieReviews.slice(0, visibleCount).map((review) => {

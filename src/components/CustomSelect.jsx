@@ -7,7 +7,6 @@ export const CustomSelect = ({ label, options, value, onChange }) => {
 
   const selectedOption = options.find((o) => o.value === value) || options[0];
 
-  // Закриття випадаючого списку при кліку поза ним
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
@@ -26,7 +25,6 @@ export const CustomSelect = ({ label, options, value, onChange }) => {
         </label>
       )}
 
-      {/* Кнопка виклику меню */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
@@ -44,7 +42,6 @@ export const CustomSelect = ({ label, options, value, onChange }) => {
         />
       </button>
 
-      {/* Кастомне красиве меню */}
       {isOpen && (
         <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xs shadow-xl py-1 max-h-56 overflow-y-auto no-scrollbar">
           {options.map((opt) => {

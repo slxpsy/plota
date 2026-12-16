@@ -146,7 +146,6 @@
   }
 }
 
-/* Thin, brand-matched scrollbars for the page and scrollable panels. */
 * {
   scrollbar-width: thin;
   scrollbar-color: #a69b88 #ece8e1;

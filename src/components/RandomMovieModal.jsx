@@ -29,7 +29,6 @@ const shuffleIds = (ids) => {
   return shuffled;
 };
 
-// Універсальний парсер хвилин з будь-якого текстового рядка
 const parseDurationInMinutes = (durationStr) => {
   if (!durationStr) return 0;
   const nums = String(durationStr).match(/\d+/g);
@@ -57,7 +56,6 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
     setIsSpinning(false);
   };
 
-  // Фільтрація списку під обраний вайб ТА тривалість
   const pool = useMemo(() => {
     if (!Array.isArray(mediaList) || mediaList.length === 0) return [];
     
@@ -66,12 +64,10 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
       // Movie Hunter пропонує лише повнометражні фільми з оцінкою TMDB.
       if (mins < 60 || !Number.isFinite(Number(item?.rating)) || Number(item.rating) <= 0) return false;
 
-      // 1. Фільтр вайбу
       const activeVibe = ROULETTE_VIBES.find((v) => v.id === selectedVibe);
       let matchesVibe = true;
       if (activeVibe && activeVibe.moodCode) matchesVibe = item?.moodCodes?.includes(activeVibe.moodCode) || false;
 
-      // 2. Фільтр тривалості
       let matchesDuration = true;
       if (selectedDuration === 'short') matchesDuration = mins > 0 && mins < 90;
       else if (selectedDuration === 'medium') matchesDuration = mins >= 90 && mins <= 120;
@@ -148,7 +144,6 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-xs animate-fadeIn">
       <div className="relative w-full max-w-2xl max-h-[calc(100vh-2rem)] overflow-y-auto no-scrollbar bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-lg p-5 sm:p-7 space-y-5 shadow-2xl">
         
-        {/* Кнопка закриття */}
         <button
           onClick={handleClose}
           type="button"
@@ -158,7 +153,6 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
           <X className="w-5 h-5" />
         </button>
 
-        {/* Заголовок */}
         <div className="flex items-center gap-3 border-b border-light-border dark:border-dark-border pb-4 pr-9">
           <Dice5 className="w-6 h-6 shrink-0 text-dark-accent" />
           <h2 className="text-lg sm:text-xl font-heading font-bold uppercase tracking-wider text-light-textPrimary dark:text-dark-textPrimary">
@@ -166,10 +160,8 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
           </h2>
         </div>
 
-        {/* Налаштування вайбу та тривалості */}
         <div className="space-y-4">
           
-          {/* Вибір вайбу */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-sans font-bold uppercase text-light-textSecondary dark:text-dark-textSecondary">
               <span className="flex items-center gap-1.5">
@@ -200,7 +192,6 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
             </div>
           </div>
 
-          {/* Вибір тривалості */}
           <div className="space-y-2 pt-3 border-t border-light-border dark:border-dark-border">
             <div className="flex items-center gap-1.5 text-xs font-sans font-bold uppercase text-light-textSecondary dark:text-dark-textSecondary pt-1">
               <SlidersHorizontal className="w-3.5 h-3.5 text-dark-accent" />
@@ -230,7 +221,6 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
 
         </div>
 
-        {/* Результат або запрошення до запуску */}
         {!hasStarted ? (
           <div className="min-h-40 flex flex-col items-center justify-center text-center py-6 px-5 bg-light-bg dark:bg-dark-bg rounded-sm border border-dashed border-light-border dark:border-dark-border space-y-3">
             <div className="w-12 h-12 rounded-full bg-dark-accent/10 border border-dark-accent/30 flex items-center justify-center text-dark-accent">
@@ -287,7 +277,6 @@ export const RandomMovieModal = ({ isOpen, onClose, mediaList = [], onSelectMedi
           </div>
         )}
 
-        {/* Кнопки дій */}
         <div className="pt-1">
           {!hasStarted ? (
             <button

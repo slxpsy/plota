@@ -22,10 +22,6 @@ export const MediaCard = ({ media, onClick }) => {
   };
 
   return (
-    /* 
-      Батьківський контейнер тепер отримує `hover:z-20 relative`, 
-      що змушує активну картку бути "поверх" усіх сусідів.
-    */
     <div 
       className="relative group self-start cursor-pointer font-sans select-none hover:z-20 transition-[z-index] duration-150"
       onMouseEnter={checkTitleOverflow}
@@ -38,11 +34,6 @@ export const MediaCard = ({ media, onClick }) => {
         className="absolute inset-0 z-40 w-full rounded-md cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-accent"
       />
       
-      {/* 
-        ЗАДНІЙ АКЦЕНТНИЙ ШАР:
-        Ми суттєво зменшили виліт (з 2.5 до 1) та нахил (з rotate-3 до rotate-1.5),
-        щоб він залишався акуратним і не зачіпав сусідні картки в сітці.
-      */}
       <div 
         className="absolute inset-0 rounded-md bg-dark-accent/90 opacity-0 scale-95 
                    group-hover:opacity-100 group-hover:scale-100 
@@ -50,11 +41,6 @@ export const MediaCard = ({ media, onClick }) => {
                    transition-all duration-200 ease-out z-0 pointer-events-none shadow-md shadow-dark-accent/10" 
       />
 
-      {/* 
-        ПЕРЕДНЯ ОСНОВНА КАРТКА:
-        Також зменшено компенсуючий зсув вліво-вгору до -0.5 (-2px), 
-        що зберігає чудовий 3D-ефект, але не ламає пропорції та відстані.
-      */}
       <article
         className="relative z-10 rounded-md p-2.5
                    bg-light-surface dark:bg-dark-surface

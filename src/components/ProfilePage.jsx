@@ -76,7 +76,6 @@ export const ProfilePage = ({
   const [newListTitle, setNewListTitle] = useState('');
   const [newListDesc, setNewListDesc] = useState('');
 
-  // Ліміт відображення власних рецензій у профілі
   const [visibleReviewsCount, setVisibleReviewsCount] = useState(10);
 
   if (!user) return null;
@@ -112,7 +111,6 @@ export const ProfilePage = ({
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6 font-sans animate-fadeIn">
       
-      {/* Профіль як особиста сторінка кіноколекції. */}
       <section className="bg-light-surface dark:bg-dark-surface px-5 py-6 sm:px-7 sm:py-8">
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-full bg-dark-accent text-slate-950 font-heading font-bold text-xl flex items-center justify-center shrink-0 select-none">
@@ -136,7 +134,6 @@ export const ProfilePage = ({
         </div>
       </section>
 
-      {/* Вкладки */}
       <div className="flex items-center gap-2 border-b border-light-border dark:border-dark-border pb-2 text-xs font-sans font-bold uppercase tracking-wider overflow-x-auto no-scrollbar">
         <button
           type="button"
@@ -191,7 +188,6 @@ export const ProfilePage = ({
         </button>
       </div>
 
-      {/* Вкладка Улюблені */}
       {activeTab === 'favorites' && (
         favoriteMedia.length === 0 ? (
           <EmptyProfileState
@@ -210,7 +206,6 @@ export const ProfilePage = ({
         )
       )}
 
-      {/* Вкладка Збережені */}
       {activeTab === 'watchlist' && (
         watchlistMedia.length === 0 ? (
           <EmptyProfileState
@@ -229,7 +224,6 @@ export const ProfilePage = ({
         )
       )}
 
-      {/* Вкладка Рецензії із кнопкою "Показати ще" */}
       {activeTab === 'reviews' && (
         userReviews.length === 0 ? (
           <EmptyProfileState
@@ -312,7 +306,6 @@ export const ProfilePage = ({
               );
             })}
 
-            {/* Кнопка "Показати ще" у профілі */}
             {userReviews.length > visibleReviewsCount && (
               <div className="text-center pt-2">
                 <button
@@ -328,7 +321,6 @@ export const ProfilePage = ({
         )
       )}
 
-      {/* Вкладка Персональні добірки */}
       {activeTab === 'lists' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
@@ -413,7 +405,6 @@ export const ProfilePage = ({
         </div>
       )}
 
-      {/* Модальне вікно створення списку */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs animate-fadeIn">
           <div className="w-full max-w-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-5 space-y-4 shadow-2xl">

@@ -231,7 +231,6 @@ export function CatalogContent() {
     }
   };
 
-  // Експорт та імпорт даних JSON
   const handleExportUserData = () => {
     const { password: _password, ...safeUser } = user || {};
     void _password;
@@ -301,7 +300,6 @@ export function CatalogContent() {
     <div className="min-h-screen bg-light-bg dark:bg-dark-bg text-light-textPrimary dark:text-dark-textPrimary font-sans relative overflow-x-hidden">
       {accountError && <div role="alert" className="fixed bottom-4 right-4 z-[100] max-w-sm bg-red-950 p-4 text-sm text-white shadow-xl">{accountError}<button type="button" className="ml-3 underline" onClick={() => setAccountError('')}>×</button></div>}
       
-      {/* Navbar */}
       <Navbar 
         currentView={currentView}
         setCurrentView={setCurrentView}
@@ -471,7 +469,6 @@ export function CatalogContent() {
           <div className="max-w-5xl mx-auto px-4 py-10 text-red-400 text-sm">{t('Не вдалося завантажити каталог медіа.')}</div>
         )}
 
-        {/* Сторінка фільму */}
         {currentView === 'detail' && selectedMedia && (
           <MediaDetailPage 
             media={selectedMedia} 
@@ -507,7 +504,6 @@ export function CatalogContent() {
           />
         )}
 
-        {/* Профіль */}
         {currentView === 'profile' && user && (
           <ProfilePage 
             user={user}
